@@ -5,7 +5,7 @@ final class TouchTests: XCTestCase {
     private func launch(_ shot: String, _ cat: String = "morning", index: Int? = nil) -> XCUIApplication {
         continueAfterFailure = true
         let a = XCUIApplication()
-        a.launchEnvironment = ["MISBAH_SHOT": shot, "MISBAH_CAT": cat, "MISBAH_NOW": "2026-12-27T13:20:00Z", "MISBAH_NAFIS": "1"]
+        a.launchEnvironment = ["MISBAH_SHOT": shot, "MISBAH_CAT": cat, "MISBAH_NOW": "2026-12-27T13:20:00Z", "MISBAH_NAFIS": "1", "MISBAH_FPS": "4"]
         if shot == "live" { a.launchEnvironment["MISBAH_NOW"] = nil }   // العدّاد على الشاشة يمشي بالوقت الحقيقي
         if let index { a.launchEnvironment["MISBAH_INDEX"] = "\(index)" }
         a.launch(); return a
@@ -206,7 +206,9 @@ final class TouchTests: XCTestCase {
     /// محفوظي يدخل جدول المراجعة، والبحث بالمعنى يلقى آيات ما فيها الكلمة نفسها
     func testHifzAndMeaning() {
         let a = launch("feature", "hifz"), b = a.buttons["محفوظي"]; XCTAssert(b.waitForExistence(timeout: 20)); b.tap()
-        let f = a.searchFields.firstMatch; XCTAssert(f.waitForExistence(timeout: 5)); f.tap(); f.typeText("الملك"); let m = a.buttons["الملك"].firstMatch; XCTAssert(m.waitForExistence(timeout: 5)); if !m.isSelected { m.tap() }; snap("65-known"); 
+        let f = a.searchFields.firstMatch; XCTAssert(f.waitForExistence(timeout: 5)); f.tap(); f.typeText("الملك"); let m = a.buttons["الملك"].firstMatch; XCTAssert(m.waitForExistence(timeout: 5)); if !m.isSelected { m.tap() }; snap("65-known")
+        // البحث المفتوح يغطي شريط العنوان، فيتقفل أول
+        if !a.buttons["تم"].firstMatch.waitForExistence(timeout: 2) { a.buttons.matching(NSPredicate(format: "label IN %@", ["إلغاء", "إغلاق", "Cancel", "Close", "close"])).firstMatch.tap() }
         a.buttons["تم"].firstMatch.tap(); XCTAssert(has(a, "ابدأ المراجعة").waitForExistence(timeout: 5)); snap("66-hifz")
         let halt = a.switches["وقّفني لين أصححها"].firstMatch; for _ in 0..<5 where !halt.isHittable { a.swipeUp() }; XCTAssert(halt.isHittable); snap("66-halt-settings")
         let q = launch("quran"), s = q.searchFields.firstMatch; XCTAssert(s.waitForExistence(timeout: 20)); s.tap(); s.typeText("بر الوالدين")

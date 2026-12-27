@@ -128,7 +128,7 @@ struct GemView: UIViewRepresentable {
         v.isOpaque = false; v.backgroundColor = .clear; v.layer.isOpaque = false
         v.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         v.colorPixelFormat = .bgra8Unorm
-        v.preferredFramesPerSecond = RootView.shot == nil ? UIScreen.main.maximumFramesPerSecond : 12     // الاختبار على أجهزة بطيئة
+        v.preferredFramesPerSecond = RootView.shot == nil ? UIScreen.main.maximumFramesPerSecond : Int(ProcessInfo.processInfo.environment["MISBAH_FPS"] ?? "") ?? 12     // الاختبار على أجهزة بطيئة
         v.autoResizeDrawable = false
         v.isUserInteractionEnabled = false
         v.isAccessibilityElement = false
