@@ -7,20 +7,21 @@ struct Halt: Equatable {
     enum Mark { case open, sure, gone }                      // حكم المحرك: يشك، متأكد، طلع ما فيه شي
     enum Call: Equatable { case none, stop, again, remind, right }
     private(set) var at: Spot?
-    private var pos = -1, peak = -1, first = 0, far = 0, back = false, seen = false, settle = 0
+    private var pos = -1, peak = -1, first = 0, far = 0, back = false, seen = false, settle = 0, nags = 0
+    private var trail: [Int] = []                         // آخر أربع مواضع: المؤشر يقفز لحظة مع الكلمة الغلط
     private var open: [String: Int] = [:], told: Set<String> = []
     init() {}
 
     /// انتقلت القراءة لكلمة p، وأول كلمة انسمعت بهالمقطع from
     mutating func moved(_ p: Int, from: Int) -> Call {
-        let was = pos; pos = p; peak = max(peak, p); first = was < 0 ? from : min(first, p)
+        let was = pos; pos = p; peak = max(peak, p); trail = trail.suffix(3) + [p]; first = was < 0 ? from : min(first, p)
         guard let a = at else { return .none }
         if was < 0 {                                         // أول ما انعرف مكانه بعد الوقفة
-            if from <= a.word { back = true; if p >= a.word { seen = true; settle = p + 1 } } else { far = p }
+            if from <= a.word { back = true; if p >= a.word { seen = true; settle = p + 1 } } else { far = max(far, p) }
         } else if p < was, p <= a.word + 3 { back = true; settle = 0 }
         guard back else {
             guard p >= far + 8 else { return .none }         // ما انتبه وكمّل: نذكّره
-            far = p; return .remind
+            far = p; nags += 1; return nags <= 3 ? .remind : .none      // ثلاث تذكيرات تكفي، والبطاقة تبقى
         }
         if p == a.word { seen = true }
         if p > a.word, was >= 0, p - was >= 3 { settle = p + 2 }   // نط فوقها: ننتظر حكم المحرك
@@ -31,18 +32,19 @@ struct Halt: Equatable {
         guard m == .sure else { open[id] = m == .open ? w : nil; return .none }
         open[id] = nil
         guard told.insert(id).inserted else { return .none }
-        if at?.word == w { at?.times += 1; at?.hit = hit; fresh(); return .again }
+        let top = max(w, pos)
+        if at?.word == w { at?.times += 1; at?.hit = hit; fresh(); far = top; return .again }
         // كلمة قبل ما بدأ، أو ما وصلها، أو راحت من زمان: تتعلّم بدون وقفة
-        guard pos >= 0, w >= first, w <= peak + 2, hit.kind == .skipped || pos - w <= 12 else { return .none }
+        guard pos >= 0, w >= first, w <= peak + 2, hit.kind == .skipped || trail.contains(where: { $0 - w <= 12 && w <= $0 + 2 }) else { return .none }
         if let a = at, w > a.word { return .none }           // قدّام الكلمة اللي ننتظرها
-        at = Spot(word: w, hit: hit); fresh(); return .stop
+        at = Spot(word: w, hit: hit); fresh(); far = top; return .stop
     }
     /// سكت بعد ما قرأ الكلمة صح
     mutating func quiet() -> Call { at.map { back && seen && ($0.word...$0.word + 1).contains(pos) && clear } == true ? release() : .none }
     /// «كمّل»: يطلع من الوقفة بدون تصحيح
     mutating func leave() { at = nil }
     /// بدأت جلسة سمع جديدة
-    mutating func fresh() { pos = -1; peak = -1; first = 0; far = at?.word ?? 0; back = false; seen = false; settle = 0; open = [:]; told = [] }
+    mutating func fresh() { pos = -1; peak = -1; first = 0; far = at?.word ?? 0; back = false; seen = false; settle = 0; nags = 0; trail = []; open = [:]; told = [] }
 
     private var clear: Bool { !open.values.contains(at?.word ?? -1) }
     private mutating func release() -> Call { at = nil; return .right }

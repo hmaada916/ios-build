@@ -61,7 +61,11 @@ struct HifzView: View {
                 }
                 .row()
             }
-            Section { Toggle("وقّفني عند الغلط", isOn: $hifz.data.halt) } footer: { Text("وأنت تسمّع، يوقف عند الكلمة الغلط وينبّهك لين تصححها. لو طفيته يهتز الجوال ويعلّم عليها وتكمّل.") }.row()
+            Section {
+                Toggle("وقّفني لين أصححها", isOn: $hifz.data.halt)
+                Picker("صوت التنبيه", selection: $hifz.data.tone) { ForEach(Hifz.Tone.allCases) { Text($0.name).tag($0) } }.onChange(of: hifz.data.tone) { _ in Feel.shared.slip() }
+                Toggle("اهتزاز", isOn: $hifz.data.buzz)
+            } header: { Text("إذا غلطت وأنت تسمّع") } footer: { Text(hifz.data.halt ? "يوقف عند الكلمة الغلط وينبّهك، وما يكمّل لين تقراها صح. ولو أنت متأكد منها اضغط «قريتها صح»." : "يعلّم على الكلمة بالأحمر وتكمّل قراءتك، وتلقاها بالخلاصة.") }.row()
             Section { Toggle("ملاحظات النطق والتجويد", isOn: $hifz.data.pronounce) } footer: { Text("يعلّم بالذهبي على الغنّة والمد والقلقلة ومخارج الحروف. للتدريب بس، وما تغني عن القراءة على شيخ.") }.row()
         }
         .scrollContentBackground(.hidden)

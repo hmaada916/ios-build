@@ -89,7 +89,7 @@ final class Listener: ObservableObject {
         } else { s = try await engine.startFreeRecitation(policy: policy); base = 0..<0 }
         guard recital?.began == me else { s.dispose(); throw CancellationError() }
         let old = session
-        turn += 1; off = 0; session = s; halt.fresh()
+        turn += 1; off = 0; session = s; if halt.at == nil { halt.fresh() }
         let n = turn, l = s.events
         pump?.cancel()
         pump = Task { do { for try await e in l { guard n == turn, !Task.isCancelled else { return }; take(e) } } catch { if n == turn, !Task.isCancelled { fail(error) } } }
@@ -146,12 +146,12 @@ final class Listener: ObservableObject {
             let a = m.ayah(ofWord: s.word), p = m.place(a), w = s.word - m.ayahs[a]
             NSLog("MISBAH halt \(c) \(p.surah):\(p.ayah):\(w + 1) \(s.hit.kind)")
             stuck = s; cheer = false; ahead = nil; ayah = a; word = s.word; nudge += 1
-            Feel.shared.slip(AppModel.shared.prefs); ear?.hush(0.45)
+            Feel.shared.slip(); ear?.hush(Hifz.shared.data.tone.length)
             UIAccessibility.post(notification: .announcement, argument: "\(s.hit.kind.title)، ارجع لها")
             move(w < 8 && p.ayah > 1 ? a - 1 : a, to: plan.to)     // ممكن يرجع من الآية اللي قبلها
-        case .remind: nudge += 1; Feel.shared.slip(AppModel.shared.prefs); ear?.hush(0.45)
+        case .remind: nudge += 1; Feel.shared.slip(); ear?.hush(Hifz.shared.data.tone.length)
         case .right:
-            NSLog("MISBAH halt right"); stuck = nil; cheer = true; Feel.shared.right(AppModel.shared.prefs)
+            NSLog("MISBAH halt right"); stuck = nil; cheer = true; Feel.shared.right()
             let n = nudge; Task { try? await Task.sleep(nanoseconds: 1_800_000_000); if n == nudge { cheer = false } }
         }
     }
@@ -234,7 +234,7 @@ final class Listener: ObservableObject {
     }
     private func paint(old: [Int: Hifz.Hit], quiet: Bool = true) {
         let new = slips
-        if !quiet, new.contains(where: { old[$0.key] == nil && $0.value.kind != .tajweed }) { Feel.shared.slip(AppModel.shared.prefs, sound: false) }   // يكمّل قراءته، فبدون صوت يدخل على المايك
+        if !quiet, new.contains(where: { old[$0.key] == nil && $0.value.kind != .tajweed }) { Feel.shared.slip(sound: false) }   // يكمّل قراءته، فبدون صوت يدخل على المايك
         QuranStore.shared.wrong = Set(new.filter { $0.value.kind != .tajweed }.keys); QuranStore.shared.soft = Set(new.filter { $0.value.kind == .tajweed }.keys)
     }
     private var ending = false

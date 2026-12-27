@@ -19,12 +19,20 @@ final class Hifz: ObservableObject {
         var symbol: String { switch self { case .listen: return "speaker.wave.2.fill"; case .recite: return "mic.fill"; case .test: return "questionmark" } }
         var stone: Stone { switch self { case .listen: return .lapis; case .recite: return .turquoise; case .test: return .amber } }
     }
+    /// صوت التنبيه إذا غلط، وكم ثانية نصم المايك لين يخلص
+    enum Tone: String, Codable, CaseIterable, Identifiable {
+        case beads, knock, hasbuk, off
+        var id: String { rawValue }
+        var name: String { switch self { case .beads: return "خرزتين"; case .knock: return "طرقتين"; case .hasbuk: return "«حسبك»"; case .off: return "بدون" } }
+        var length: Double { switch self { case .beads: return 0.45; case .knock: return 0.35; case .hasbuk: return 1; case .off: return 0 } }
+    }
     struct Data: Codable, Equatable {
         var slips: [Slip] = []
         var takes: [Take] = []
         var pages: [String: Page] = [:]          // رقم الصفحة ← موعد مراجعتها
         var hours = Array(repeating: 0, count: 24)   // متى تقرأ عادة
         var halt = true                          // يوقف القارئ عند الغلط لين يصححه
+        var tone = Tone.beads, buzz = true
         var pronounce = false                    // ملاحظات النطق والتجويد
         var coach = false                        // شاف بطاقات التعريف
         var mode = Mode.recite

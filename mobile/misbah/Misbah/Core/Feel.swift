@@ -10,12 +10,13 @@ final class Feel {
     private let note = UINotificationFeedbackGenerator()
     private var players: [AVAudioPlayer] = []
     private var turn = 0
-    private let slipSound: AVAudioPlayer?, rightSound: AVAudioPlayer?
+    private let slipSound: AVAudioPlayer?, knockSound: AVAudioPlayer?, rightSound: AVAudioPlayer?
+    private lazy var teacher = AVSpeechSynthesizer()
 
     private init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
         func load(_ n: String) -> AVAudioPlayer? { let p = Bundle.main.url(forResource: n, withExtension: "wav").flatMap { try? AVAudioPlayer(contentsOf: $0) }; p?.prepareToPlay(); return p }
-        slipSound = load("slip"); rightSound = load("right")
+        slipSound = load("slip"); knockSound = load("knock"); rightSound = load("right")
         if let u = Bundle.main.url(forResource: "bead", withExtension: "wav") {
             players = (0..<4).compactMap { _ in let p = try? AVAudioPlayer(contentsOf: u); p?.enableRate = true; p?.prepareToPlay(); return p }
         }
@@ -29,10 +30,22 @@ final class Feel {
         }
     }
     func milestone(_ p: Prefs) { if p.haptics { heavy.impactOccurred() } }
-    /// غلط بالتسميع: اهتزازة واضحة وخرزتين تنزل
-    func slip(_ p: Prefs, sound: Bool = true) { if p.haptics { note.notificationOccurred(.error) }; if sound, p.sound { slipSound?.currentTime = 0; slipSound?.play() } }
+    /// غلط بالتسميع: اهتزازة وصوت يختارهم من إعدادات التسميع. sound = false وهو يكمّل قراءته، عشان ما يدخل الصوت على المايك
+    func slip(sound: Bool = true) {
+        let d = Hifz.shared.data
+        if d.buzz { note.notificationOccurred(.error) }
+        guard sound else { return }
+        switch d.tone {
+        case .beads: slipSound?.currentTime = 0; slipSound?.play()
+        case .knock: knockSound?.currentTime = 0; knockSound?.play()
+        case .hasbuk:
+            let u = AVSpeechUtterance(string: "حَسْبُك"); u.voice = AVSpeechSynthesisVoice(language: "ar-SA") ?? AVSpeechSynthesisVoice(language: "ar-001"); u.rate = 0.46
+            teacher.stopSpeaking(at: .immediate); teacher.speak(u)
+        case .off: break
+        }
+    }
     /// صححها: كمّل
-    func right(_ p: Prefs) { if p.haptics { note.notificationOccurred(.success) }; if p.sound { rightSound?.currentTime = 0; rightSound?.volume = 0.7; rightSound?.play() } }
+    func right() { let d = Hifz.shared.data; if d.buzz { note.notificationOccurred(.success) }; if d.tone != .off { rightSound?.currentTime = 0; rightSound?.volume = 0.7; rightSound?.play() } }
     func done(_ p: Prefs) { if p.haptics { note.notificationOccurred(.success) } }
 }
 
