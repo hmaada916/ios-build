@@ -85,7 +85,7 @@ struct AlertsView: View {
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .topLeading).glassPanel(24)
             .id("\(kind.rawValue)-\(turn)").transition(.opacity.combined(with: .scale(scale: 0.96)))
-            .offset(x: pull).rotationEffect(.degrees(Double(pull) / 34)).opacity(1 - min(0.5, abs(pull) / 340))
+            .offset(x: pull).rotationEffect(.degrees(Double(pull) / 34)).opacity(1 - min(0.5, Double(abs(pull)) / 340))
         }
         .frame(minHeight: 170).contentShape(Rectangle())
         .onTapGesture { flip(1) }
