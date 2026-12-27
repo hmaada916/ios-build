@@ -4,7 +4,7 @@ import Combine
 /// صفحة وحدة: تظليل الآية تحت النص، والمؤشر، والنص نفسه
 final class PageCell: UICollectionViewCell {
     let scroll = UIScrollView(), box = UIView(), canvas = PageCanvas(), glow = CAShapeLayer(), picked = CAShapeLayer()
-    private var pointer: UIView?
+    private var pointer: UIView?, ink: UIColor?
     private(set) var layout: PageLayout?
 
     override init(frame: CGRect) {
@@ -33,7 +33,8 @@ final class PageCell: UICollectionViewCell {
     func recite(ayah a: Int?, word w: Int?, _ tint: UIColor, pointer on: Bool) {
         CATransaction.begin(); CATransaction.setAnimationDuration(0.25); glow.fillColor = tint.withAlphaComponent(on ? 0.10 : 0.20).cgColor; glow.path = a.map(shape); CATransaction.commit()
         guard on, let w, let f = layout?.frame(word: w) else { if let p = pointer { UIView.animate(withDuration: 0.2) { p.alpha = 0 } completion: { _ in p.removeFromSuperview() }; pointer = nil }; return }
-        let first = pointer == nil, v = pointer ?? make(tint)
+        if pointer != nil, ink != tint { pointer?.removeFromSuperview(); pointer = nil }     // وقفة عند غلط: المؤشر يحمر
+        let first = pointer == nil, v = pointer ?? make(tint); ink = tint
         let jump = !first && abs(v.center.y - f.midY) > 4
         if first || jump { UIView.performWithoutAnimation { v.frame = f; v.layoutIfNeeded() }; if jump { v.alpha = 0 } }
         UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0.4, options: [.allowUserInteraction, .beginFromCurrentState]) { v.frame = f; v.alpha = 1 }
@@ -123,6 +124,7 @@ struct MushafPager: UIViewRepresentable {
         /// صوت القارئ أو صوتك أنت، الصفحة تتبع اللي شغّال
         private var ayah: Int? { reciter.ayah ?? listener.ayah }
         private var word: Int? { reciter.ayah == nil ? listener.word : reciter.word }
+        private var ink: UIColor { reciter.ayah == nil && listener.stuck != nil ? PageLook.red : tint }
         init(_ c: MushafControl) { control = c }
 
         private var vertical: Bool { store.data.vertical }
@@ -131,7 +133,7 @@ struct MushafPager: UIViewRepresentable {
 
         func watch() {
             reciter.$word.combineLatest(reciter.$ayah).receive(on: RunLoop.main).sink { [weak self] _ in self?.followVoice() }.store(in: &bag)
-            listener.$word.combineLatest(listener.$ayah).receive(on: RunLoop.main).sink { [weak self] _ in self?.followVoice() }.store(in: &bag)
+            listener.$word.combineLatest(listener.$ayah, listener.$stuck).receive(on: RunLoop.main).sink { [weak self] _ in self?.followVoice() }.store(in: &bag)
             control.$selected.receive(on: RunLoop.main).sink { [weak self] a in guard let s = self else { return }; s.cells { $0.select(a, s.tint) } }.store(in: &bag)
         }
         private func cells(_ f: (PageCell) -> Void) { view?.visibleCells.compactMap { $0 as? PageCell }.forEach(f) }
@@ -156,7 +158,7 @@ struct MushafPager: UIViewRepresentable {
         func collectionView(_ v: UICollectionView, cellForItemAt i: IndexPath) -> UICollectionViewCell {
             let c = v.dequeueReusableCell(withReuseIdentifier: "p", for: i) as! PageCell
             c.show(layout(page(i)), look()); c.canvas.onActivate = { [weak self] a in self?.control.selected = a }
-            c.select(control.selected, tint); c.recite(ayah: ayah, word: word, tint, pointer: store.data.pointer)
+            c.select(control.selected, tint); c.recite(ayah: ayah, word: word, ink, pointer: store.data.pointer || listener.stuck != nil)
             return c
         }
         /// الصفحة المجهّزة من قبل تاخذ آخر شكل (علامة جديدة، أدوات ظاهرة) قبل ما تطلع
@@ -209,7 +211,7 @@ struct MushafPager: UIViewRepresentable {
                 if p != control.page, let v = view, !v.isDragging, !v.isDecelerating { scroll(to: p, animated: true) }
                 if store.hide != .none, let x = word, !store.shown.contains(x) { store.shown.formUnion(Mushaf.shared.ayahs[a]...x) }
             }
-            cells { $0.recite(ayah: ayah, word: word, tint, pointer: store.data.pointer) }
+            cells { $0.recite(ayah: ayah, word: word, ink, pointer: store.data.pointer || listener.stuck != nil) }
         }
 
         // MARK: اللمس

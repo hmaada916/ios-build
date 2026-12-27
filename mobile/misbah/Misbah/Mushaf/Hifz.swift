@@ -5,6 +5,7 @@ import SwiftUI
 final class Hifz: ObservableObject {
     enum Kind: String, Codable {
         case wrong, missed, added, skipped, tajweed
+        var title: String { switch self { case .wrong: return "هنا غلط"; case .missed: return "نسيت كلمة"; case .added: return "زدت كلمة"; case .skipped: return "فاتك من هنا"; case .tajweed: return "ملاحظة نطق" } }
         var name: String { switch self { case .wrong: return "كلمة غلط"; case .missed: return "كلمة ناقصة"; case .added: return "كلمة زايدة"; case .skipped: return "تجاوزت آية"; case .tajweed: return "ملاحظة نطق" } }
     }
     struct Hit: Codable, Equatable { var kind: Kind, note: String? = nil; var name: String { note.map { "\(kind.name): \($0)" } ?? kind.name } }
@@ -23,6 +24,7 @@ final class Hifz: ObservableObject {
         var takes: [Take] = []
         var pages: [String: Page] = [:]          // رقم الصفحة ← موعد مراجعتها
         var hours = Array(repeating: 0, count: 24)   // متى تقرأ عادة
+        var halt = true                          // يوقف القارئ عند الغلط لين يصححه
         var pronounce = false                    // ملاحظات النطق والتجويد
         var coach = false                        // شاف بطاقات التعريف
         var mode = Mode.recite
@@ -149,7 +151,8 @@ struct Recital: Equatable, Identifiable {
     var score: Double { words.isEmpty ? 0 : max(0, 1 - Double(bad) / Double(words.count)) }
 
     /// انتقلت القراءة لكلمة: نحسبها مع اللي بينها وبين السابقة
-    mutating func reach(_ w: Int) {
+    mutating func reach(_ w: Int, from f: Int? = nil) {
+        if last == nil, let f, f <= w { last = f - 1 }
         if let l = last, w > l, w - l <= 25 { words.formUnion((l + 1)...w) } else { words.insert(w) }
         last = w
     }

@@ -68,7 +68,7 @@ struct RootView: View {
         case "athkar": model.tab = 1
         case "tasbih": model.tab = 2
         case "quran": model.tab = 3
-        case "page", "mark", "ayahsheet", "zoom", "hide", "recite", "listen", "looks", "slip", "summary", "modes", "coach": QuranStore.shared.data.zoom = 1; model.openMushaf = MushafStart(page: i ?? 592, ayah: nil)
+        case "page", "mark", "ayahsheet", "zoom", "hide", "recite", "listen", "looks", "slip", "fix", "summary", "modes", "coach": QuranStore.shared.data.zoom = 1; model.openMushaf = MushafStart(page: i ?? 592, ayah: nil)
         case "feature": model.openFeature = e["MISBAH_CAT"].flatMap(Feature.init(rawValue:))
         case "paywall": model.paywall = true
         case "live": model.prefs.live = true; model.refresh()

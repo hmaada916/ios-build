@@ -3,6 +3,7 @@ import SwiftUI
 /// خرزة الصوت: ضغطة تبدأ، ومطوّلة تطلع الأوضاع تسحب عليها وتختار. وتنبض مع كل كلمة يسمعها المصحف منك
 struct GemMic: View {
     let mode: Hifz.Mode, active: Bool, beat: Int, ink: Color
+    var alarm = false                     // واقف عند غلط: الخرزة عقيق
     let tap: () -> Void
     var pick: ((Hifz.Mode) -> Void)?      // بدونه الخرزة لها وضع واحد
     @State private var open = RootView.shot == "modes"
@@ -13,8 +14,8 @@ struct GemMic: View {
 
     var body: some View {
         ZStack {
-            if active { Circle().fill(mode.stone.tint.opacity(0.5)).blur(radius: 24).frame(width: size, height: size); RingPulse(tint: mode.stone.tint).frame(width: size * 0.8, height: size * 0.8).id(beat) }
-            GemIcon(stone: mode.stone, lit: active || held, size: active || held ? size * 1.32 : size)
+            if active { Circle().fill(stone.tint.opacity(0.5)).blur(radius: 24).frame(width: size, height: size); RingPulse(tint: stone.tint).frame(width: size * 0.8, height: size * 0.8).id(beat) }
+            GemIcon(stone: stone, lit: active || held, size: active || held ? size * 1.32 : size)
             Image(systemName: active ? "stop.fill" : mode.symbol).font(.system(size: 23, weight: .bold)).foregroundStyle(.white).shadow(color: .black.opacity(0.55), radius: 3, y: 1.5)
         }
         .frame(width: size, height: size)
@@ -35,6 +36,7 @@ struct GemMic: View {
         .animation(.easeOut(duration: 0.12), value: kick)
         .onChange(of: beat) { _ in kick = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.13) { kick = false } }
     }
+    private var stone: Stone { alarm ? .agate : mode.stone }
     private var picker: some View {
         HStack(spacing: 0) {
             ForEach(Hifz.Mode.allCases) { m in
@@ -65,6 +67,48 @@ struct GemMic: View {
     private func close() { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { open = false; hover = nil } }
 }
 
+/// وقفة عند الغلط: الكلمة الصح، ويرجع يقراها، أو يسمعها من الشيخ، أو يكمّل
+struct HaltCard: View {
+    let spot: Halt.Spot, ink: Color
+    @ObservedObject private var listener = Listener.shared
+    @State private var shake: CGFloat = 0
+    var body: some View {
+        let m = Mushaf.shared, a = m.ayah(ofWord: spot.word), r = m.words(ofAyah: a), gap = spot.hit.kind == .skipped
+        let lo = max(r.lowerBound, spot.word - 2), hi = min(r.upperBound, spot.word + (gap ? 4 : 2))
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Circle().fill(Stone.agate.tint).frame(width: 9, height: 9).shadow(color: Stone.agate.tint, radius: 6)
+                Text(spot.times > 1 ? "لسى، \(spot.hit.kind.title)" : spot.hit.kind.title).font(.headline)
+                Spacer(minLength: 8)
+                Text(m.name(a)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Text(wordsText(lo..<hi) { w in w == spot.word || (gap && w > spot.word) ? Color(uiColor: PageLook.red) : ink.opacity(0.5) }).font(.mushaf(30)).lineLimit(1).minimumScaleFactor(0.55).frame(maxWidth: .infinity)
+            Text("ارجع لها واقرأها صح، ونكمّل معك.").font(.subheadline).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Button { listener.say() } label: { Label("اسمعها", systemImage: listener.saying ? "waveform" : "play.fill") }.disabled(listener.saying)
+                Button("قريتها صح") { listener.pass(right: true) }
+                Button("كمّل") { listener.pass(right: false) }
+            }
+            .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).quietButton()
+        }
+        .foregroundStyle(ink).padding(.horizontal, 18).padding(.vertical, 15).glassPanel(28)
+        .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(LinearGradient(colors: [Stone.agate.tint.opacity(0.85), Stone.agate.tint.opacity(0.15)], startPoint: .top, endPoint: .bottom), lineWidth: 1.2).allowsHitTesting(false) }
+        .shadow(color: Stone.agate.tint.opacity(0.35), radius: 26, y: 6)
+        .tint(Stone.agate.tint).modifier(Shake(x: shake))
+        .onChange(of: listener.nudge) { _ in withAnimation(.linear(duration: 0.4)) { shake += 1 } }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("halt")
+    }
+    private struct Shake: GeometryEffect { var x: CGFloat; var animatableData: CGFloat { get { x } set { x = newValue } }; func effectValue(size: CGSize) -> ProjectionTransform { .init(CGAffineTransform(translationX: 7 * sin(x * .pi * 5) * (1 - abs(x - x.rounded(.down) - 0.5)), y: 0)) } }
+}
+/// توهّج بحواف الصفحة: عقيق عند الغلط، وفيروز لحظة ما يصححه
+struct EdgeGlow: View {
+    let tint: Color?
+    var body: some View {
+        ZStack { if let tint { Rectangle().strokeBorder(tint.opacity(0.6), lineWidth: 24).blur(radius: 26).transition(.opacity).id(tint) } }
+            .animation(.easeOut(duration: 0.35), value: tint).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 /// موجة تطلع من الخرزة مع الكلمة
 struct RingPulse: View {
     let tint: Color
@@ -82,7 +126,7 @@ struct CoachCards: View {
     @State private var pull: CGFloat = 0
     private let cards: [(Stone, String, String, String)] = [
         (.turquoise, "mic.fill", "خرزة الصوت", "اضغطها يبدأ الوضع اللي عليها، واضغطها مطوّلًا تتنقل بين استمع وسمّع واختبر."),
-        (.lapis, "waveform", "سمّع", "اقرأ والمصحف يتابعك كلمة كلمة. ولو أخفيت الكلمات من زر العين، تنكشف لك وأنت تقرأ."),
+        (.lapis, "waveform", "سمّع", "اقرأ والمصحف يتابعك كلمة كلمة. إذا غلطت يوقفك عندها وينبّهك، وإذا صححتها يكمّل معك."),
         (.amber, "questionmark", "اختبر", "يعطيك آية وتكمّل بعدها من حفظك، ويصحح لك بصوتك أو بنفسك."),
         (.agate, "checklist", "أخطائي", "كل كلمة غلطت فيها تنحفظ لك، ونرجّع لك الصفحات بالوقت اللي قربت تنساها فيه."),
     ]

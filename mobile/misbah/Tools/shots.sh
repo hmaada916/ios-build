@@ -68,7 +68,9 @@ for DEV in "$@"; do
   TRIES=40 WAIT=15 UNTIL='listen (1:7|gave up)' shot 60-listen listen $A morning 1
   # الذكاء فعلًا: صوت قارئ حقيقي، ويلقى الآية ويكشف الآية الناقصة ويصحح الاختبار
   WAIT=8 UNTIL='listen (55:3|gave up)' shot 65-find feature $A find
-  WAIT=8 UNTIL='recital recite|gave up' shot 69-slip slip $I morning 562
+  WAIT=2 UNTIL='halt stop|gave up' shot 69-slip slip $I morning 562
+  WAIT=1 UNTIL='halt right|gave up' shot 69-right fix $I morning 562
+  WAIT=3 UNTIL='recital recite|gave up' shot 69-fix fix $I morning 562
   WAIT=8 UNTIL='recital test|gave up' shot 69-test-voice test-voice $A
   grep -E "recital|gave up|fed" "$OUT/log-${DEV// /}.txt" | cut -c1-200; echo "ready: $(grep -oE "MISBAH ready .*" "$OUT/log-${DEV// /}.txt" | cut -d" " -f3- | tr "\n" ",")"
   kill $LOG; LIMIT=60 xcrun simctl shutdown "$ID"; echo "end $((SECONDS-T0))s"

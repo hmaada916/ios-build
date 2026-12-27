@@ -21,7 +21,7 @@ final class VoiceCounter: ObservableObject {
         guard let rec, rec.isAvailable else { note = "التعرف على الكلام غير متاح الحين. تأكد من الإنترنت."; return }
         words = Library.plain(phrase).split(separator: " ").map(String.init); note = nil
         do {
-            let s = AVAudioSession.sharedInstance(); try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .mixWithOthers]); try s.setActive(true)
+            let s = AVAudioSession.sharedInstance(); try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .mixWithOthers]); try? s.setAllowHapticsAndSystemSoundsDuringRecording(true); try s.setActive(true)
             let i = engine.inputNode, f = i.outputFormat(forBus: 0); guard f.sampleRate > 0 else { throw CocoaError(.featureUnsupported) }
             listen(rec)
             i.installTap(onBus: 0, bufferSize: 2048, format: f) { [weak self] b, _ in self?.feed(b) }

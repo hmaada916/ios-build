@@ -61,6 +61,7 @@ struct HifzView: View {
                 }
                 .row()
             }
+            Section { Toggle("وقّفني عند الغلط", isOn: $hifz.data.halt) } footer: { Text("وأنت تسمّع، يوقف عند الكلمة الغلط وينبّهك لين تصححها. لو طفيته يهتز الجوال ويعلّم عليها وتكمّل.") }.row()
             Section { Toggle("ملاحظات النطق والتجويد", isOn: $hifz.data.pronounce) } footer: { Text("يعلّم بالذهبي على الغنّة والمد والقلقلة ومخارج الحروف. للتدريب بس، وما تغني عن القراءة على شيخ.") }.row()
         }
         .scrollContentBackground(.hidden)

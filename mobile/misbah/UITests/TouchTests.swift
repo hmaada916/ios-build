@@ -211,6 +211,12 @@ final class TouchTests: XCTestCase {
         let q = launch("quran"), s = q.searchFields.firstMatch; XCTAssert(s.waitForExistence(timeout: 20)); s.tap(); s.typeText("بر الوالدين")
         XCTAssert(has(q, "بر الوالدين").waitForExistence(timeout: 25)); XCTAssert(has(q, "الإسراء، الآية 23").waitForExistence(timeout: 25)); snap("67-meaning")
     }
+    /// نقص آية وهو يسمّع: يوقف عندها ويطلع له الموضع، و«كمّل» تفكّه
+    func testHaltAtMistake() {
+        let a = launch("slip", index: 562), go = a.buttons["كمّل"]; XCTAssert(go.waitForExistence(timeout: 150))
+        XCTAssert(a.staticTexts["فاتك من هنا"].exists || a.staticTexts["لسى، فاتك من هنا"].exists); XCTAssert(a.buttons["قريتها صح"].isHittable); XCTAssert(a.buttons["اسمعها"].isHittable); snap("68-halt")
+        go.tap(); XCTAssert(go.waitForNonExistence(timeout: 5)); snap("69-halt-off")
+    }
     func testPrayerAndSettings() {
         let a = launch("prayer"), b = a.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "صلّيت", "العصر")).firstMatch
         XCTAssert(b.waitForExistence(timeout: 20)); b.tap(); XCTAssert(b.isSelected); a.swipeUp(); snap("24-prayer-bottom")

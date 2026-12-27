@@ -27,7 +27,8 @@ struct MushafScreen: View {
             ZStack(alignment: .bottom) {
                 Color(uiColor: theme.bg).ignoresSafeArea()
                 MushafPager(control: control, tint: UIColor(accent)).environment(\.layoutDirection, .leftToRight).ignoresSafeArea()   // الترتيب من عندنا، بدون قلب ثاني من النظام
-                if control.chrome { dock.padding(.horizontal, 14).padding(.bottom, 10).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                EdgeGlow(tint: listener.stuck != nil ? Stone.agate.tint : (listener.cheer ? Stone.turquoise.tint : nil))
+                if control.chrome || listener.stuck != nil { dock.padding(.horizontal, 14).padding(.bottom, 10).transition(.move(edge: .bottom).combined(with: .opacity)) }
                 if coach {
                     Color.black.opacity(0.5).ignoresSafeArea().transition(.opacity).onTapGesture {}
                     CoachCards { withAnimation(.easeOut(duration: 0.25)) { coach = false }; hifz.data.coach = true }.padding(.horizontal, 16).padding(.bottom, 24).transition(.move(edge: .bottom).combined(with: .opacity))
@@ -102,18 +103,18 @@ struct MushafScreen: View {
         case .recite:
             // المتابعة كلمة كلمة مجانية، وكشف الأخطاء ضمن الباقة. ومع الكلمات المخفية يبدأ من أول الصفحة
             let hidden = store.hide != .none, mode: Recital.Mode = Nafis.shared.active ? .recite : .follow
-            listener.start(mode, from: hidden ? firstAyah : nil, memory: hidden)
+            listener.start(mode, from: hidden ? firstAyah : nil, memory: hidden, page: Mushaf.shared.words(onPage: control.page))
         }
     }
 
     // MARK: الأسفل
     private var dock: some View {
         VStack(spacing: 10) {
-            if reciter.ayah != nil { player } else if listener.active { hearing }
-            GemMic(mode: hifz.data.mode, active: busy, beat: (listener.word ?? reciter.word) ?? 0, ink: Color(uiColor: theme.ink), tap: voice, pick: { hifz.data.mode = $0 }).zIndex(2)
-            JuzStrand(page: control.page, stone: model.stone, ink: Color(uiColor: theme.ink)) { control.go($0, animated: false) }
+            if reciter.ayah != nil { player } else if let s = listener.stuck { HaltCard(spot: s, ink: Color(uiColor: theme.ink)).transition(.move(edge: .bottom).combined(with: .opacity)) } else if listener.active { hearing }
+            GemMic(mode: hifz.data.mode, active: busy, beat: (listener.word ?? reciter.word) ?? 0, ink: Color(uiColor: theme.ink), alarm: listener.stuck != nil, tap: voice, pick: { hifz.data.mode = $0 }).zIndex(2)
+            if control.chrome { JuzStrand(page: control.page, stone: model.stone, ink: Color(uiColor: theme.ink)) { control.go($0, animated: false) } }
         }
-        .animation(.easeOut(duration: 0.25), value: reciter.ayah == nil)
+        .animation(.easeOut(duration: 0.25), value: reciter.ayah == nil).animation(.spring(response: 0.38, dampingFraction: 0.8), value: listener.stuck?.word)
     }
     private var player: some View {
         HStack(spacing: 12) {
@@ -153,6 +154,7 @@ struct MushafScreen: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(listener.ayah.map { Mushaf.shared.name($0) } ?? "اقرأ، والمصحف يتابعك").font(.subheadline.weight(.semibold)).lineLimit(1)
                     if listener.mode == .follow { Button { listener.stop(); pay = true } label: { Text("كشف الأخطاء ضمن نَظْم برو").font(.caption) }.buttonStyle(.plain).foregroundStyle(accent) }
+                    else if listener.cheer { Text("صح، كمّل").font(.caption.weight(.semibold)).foregroundStyle(Stone.turquoise.tint) }
                     else { let n = listener.recital?.bad ?? 0; Text(n == 0 ? "ما فيه أخطاء" : (n == 1 ? "كلمة تحتاج مراجعة" : (n == 2 ? "كلمتين تحتاج مراجعة" : "\(n) \(n <= 10 ? "كلمات" : "كلمة") تحتاج مراجعة"))).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
@@ -193,8 +195,9 @@ struct MushafScreen: View {
         case "zoom": control.chrome = false; store.data.zoom = 1.6
         case "hide": store.hide = .words
         case "recite": reciter.play(from: firstAyah)
-        case "listen": listener.start(.recite, file: Listener.sample(Mushaf.shared.place(firstAyah).surah, Array(1...7)))
-        // تسميع من الحفظ وفيه آية ناقصة: لازم تطلع الخلاصة وفيها خطأ
+        case "listen": listener.start(.recite, page: Mushaf.shared.words(onPage: control.page), file: Listener.sample(Mushaf.shared.place(firstAyah).surah, Array(1...7)))
+        // تسميع بدون تحديد وفيه آية ناقصة: لازم يوقف عندها. وfix يرجع لها فيكمّل وتطلع الخلاصة
+        case "fix": listener.start(.recite, page: Mushaf.shared.words(onPage: control.page), file: Listener.sample(Mushaf.shared.place(firstAyah).surah, [1, 2, 4, 3, 4, 5]))
         case "slip": store.hide = .words; listener.start(.recite, from: firstAyah, memory: true, file: Listener.sample(Mushaf.shared.place(firstAyah).surah, [1, 2, 4, 5, 6]))
         case "summary": listener.done = Self.sample
         case "modes", "coach": break

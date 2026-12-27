@@ -10,9 +10,12 @@ final class Feel {
     private let note = UINotificationFeedbackGenerator()
     private var players: [AVAudioPlayer] = []
     private var turn = 0
+    private let slipSound: AVAudioPlayer?, rightSound: AVAudioPlayer?
 
     private init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
+        func load(_ n: String) -> AVAudioPlayer? { let p = Bundle.main.url(forResource: n, withExtension: "wav").flatMap { try? AVAudioPlayer(contentsOf: $0) }; p?.prepareToPlay(); return p }
+        slipSound = load("slip"); rightSound = load("right")
         if let u = Bundle.main.url(forResource: "bead", withExtension: "wav") {
             players = (0..<4).compactMap { _ in let p = try? AVAudioPlayer(contentsOf: u); p?.enableRate = true; p?.prepareToPlay(); return p }
         }
@@ -26,6 +29,10 @@ final class Feel {
         }
     }
     func milestone(_ p: Prefs) { if p.haptics { heavy.impactOccurred() } }
+    /// غلط بالتسميع: اهتزازة واضحة وخرزتين تنزل
+    func slip(_ p: Prefs, sound: Bool = true) { if p.haptics { note.notificationOccurred(.error) }; if sound, p.sound { slipSound?.currentTime = 0; slipSound?.play() } }
+    /// صححها: كمّل
+    func right(_ p: Prefs) { if p.haptics { note.notificationOccurred(.success) }; if p.sound { rightSound?.currentTime = 0; rightSound?.volume = 0.7; rightSound?.play() } }
     func done(_ p: Prefs) { if p.haptics { note.notificationOccurred(.success) } }
 }
 
@@ -34,4 +41,3 @@ final class Feel {
     private static var n = 0
     static func hold(_ on: Bool) { n = max(0, n + (on ? 1 : -1)); UIApplication.shared.isIdleTimerDisabled = n > 0 }
 }
-@MainActor enum UINotificationFeedbackGeneratorBox { static func warn() { UINotificationFeedbackGenerator().notificationOccurred(.warning) } }

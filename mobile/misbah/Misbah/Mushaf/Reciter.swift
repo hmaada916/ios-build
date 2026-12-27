@@ -59,6 +59,15 @@ final class Reciter: NSObject, ObservableObject {
     func rate(_ r: Double) { store.data.rate = r; player?.rate = Float(r); info() }
     func restart() { if let a = ayah { start(a) } }
 
+    /// يقرأ كلمات من آية وحدة وقت التسميع، بدون ما يلمس جلسة الصوت (المايك شغال)
+    func say(_ w: Range<Int>) async {
+        let m = Mushaf.shared, a = m.ayah(ofWord: w.lowerBound)
+        guard let u = try? await Self.local(a, store.data.reciter), let p = try? AVAudioPlayer(contentsOf: u) else { return }
+        let from = times(w.lowerBound)?.0 ?? 0, to = times(w.upperBound - 1)?.1 ?? p.duration
+        p.currentTime = max(0, from - 0.04); p.play()
+        try? await Task.sleep(nanoseconds: UInt64(max(0.4, min(to, p.duration) - from + 0.12) * 1e9))
+        p.setVolume(0, fadeDuration: 0.12); try? await Task.sleep(nanoseconds: 130_000_000); p.stop()
+    }
     private func start(_ a: Int) {
         job?.cancel(); player?.stop(); player = nil; ayah = a; word = nil; error = nil
         let id = store.data.reciter, m = Mushaf.shared, file = basmala ? m.index(1, 1) : a
