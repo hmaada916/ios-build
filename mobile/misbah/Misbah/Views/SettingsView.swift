@@ -20,15 +20,15 @@ struct SettingsView: View {
                     Picker("تعديل الهجري", selection: $model.prefs.hijriShift) { Text("ناقص يوم").tag(-1); Text("بدون").tag(0); Text("زايد يوم").tag(1) }
                 }
                 Section {
-                    toggle("أوقات الصلاة", \.notifyPrayers)
-                    if model.prefs.notifyPrayers { Picker("تنبيه قبل الأذان", selection: $model.prefs.remindBefore) { Text("بدون").tag(0); ForEach([5, 10, 15, 20, 30], id: \.self) { Text("\($0) دقيقة").tag($0) } } }
+                    NavigationLink { AlertsView() } label: { LabeledContent("الأذان والإقامة", value: AlertsView.summary(model.prefs)) }
                     toggle("أذكار الصباح", \.notifyMorning); if model.prefs.notifyMorning { time("وقت الصباح", \.morningAt) }
                     toggle("أذكار المساء", \.notifyEvening); if model.prefs.notifyEvening { time("وقت المساء", \.eveningAt) }
                     toggle("أذكار النوم", \.notifySleep); if model.prefs.notifySleep { time("وقت النوم", \.sleepAt) }
                     toggle("سورة الكهف يوم الجمعة", \.notifyKahf)
+                    toggle("تذكير وردك من القرآن", \.notifyQuran)
                 } header: { Text("التنبيهات") } footer: {
                     if denied { Text("التنبيهات مقفلة للتطبيق. فعّلها من إعدادات الآيفون ثم ارجع.") }
-                    else { Text("تنبيهات الصلاة تنجدول لعدة أيام قدّام، وتتجدد كل ما فتحت التطبيق.") }
+                    else { Text("تذكير القرآن يتعلّم الوقت اللي تقرأ فيه عادة، ويجيك فيه.") }
                 }
                 Section("الحجر") {
                     HStack(spacing: 0) {
@@ -112,7 +112,7 @@ struct SourcesView: View {
             }
             Section("الصوت") {
                 Text("التلاوات: everyayah.com. وتوقيت الكلمات: quran-align لـ Colin Fair (CC BY 4.0).")
-                Text("سمّع بصوتك: Tilawa (MIT)، ويشتغل على جهازك بدون ما يرسل صوتك.")
+                Text("التسميع والاختبار و«وش هالآية؟»: نموذج Tilawa للتعرّف على التلاوة (MIT)، ويشتغل على جهازك بدون ما يرسل صوتك.")
             }
             Section("الخطوط") {
                 Text("خط حفص وخط صفحات المصحف QCF4: مجمع الملك فهد لطباعة المصحف الشريف، جميع الحقوق محفوظة للمجمع.")

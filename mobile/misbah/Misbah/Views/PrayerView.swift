@@ -38,6 +38,14 @@ struct PrayerView: View {
                         .padding(.vertical, 6)
                     }
                     .listRowBackground(Color.white.opacity(0.06))
+                    NavigationLink(value: 2) {
+                        HStack(spacing: 14) {
+                            Image(systemName: model.prefs.notifyPrayers || model.prefs.notifyIqama ? "bell.badge.fill" : "bell.fill").font(.title3).foregroundStyle(model.stone.tint).frame(width: 44)
+                            VStack(alignment: .leading, spacing: 2) { Text("تنبيهات الأذان والإقامة").font(.headline); Text(AlertsView.summary(model.prefs)).font(.subheadline).foregroundStyle(.secondary) }
+                        }
+                        .padding(.vertical, 6)
+                    }
+                    .row()
                     Button { model.openFeature = .times } label: { line("إمساكية الشهر", "tablecells.fill") }.row()
                     if LiveCountdown.available {
                         Toggle(isOn: Binding(get: { model.prefs.live }, set: { on in if on && !nafis.active { model.paywall = true } else { model.prefs.live = on } })) { line("عدّاد على شاشة القفل", "lock.iphone") }.row()
@@ -56,9 +64,9 @@ struct PrayerView: View {
             .scrollContentBackground(.hidden)
             .background(Backdrop(stone: model.stone, center: .top))
             .navigationTitle("الصلاة").navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: Int.self) { _ in QiblaView() }
+            .navigationDestination(for: Int.self) { if $0 == 2 { AlertsView() } else { QiblaView() } }
         }
-        .onAppear { if RootView.shot == "qibla" { path = [1] } }
+        .onAppear { if RootView.shot == "qibla" { path = [1] } else if RootView.shot == "alerts" { path = [2] } }
     }
 
     private func line(_ t: String, _ i: String) -> some View {
@@ -72,7 +80,12 @@ struct PrayerView: View {
             }
             .buttonStyle(.plain).disabled(!passed && !done)
             .accessibilityLabel("صلّيت \(s.name)").accessibilityAddTraits(done ? .isSelected : [])
-            Text(s.name).font(.title3.weight(now ? .bold : .medium))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(s.name).font(.title3.weight(now ? .bold : .medium))
+                if model.prefs.notifyIqama, !(s == .dhuhr && Notifier.friday(m.today[s], tz)) {
+                    Text(verbatim: "الإقامة \(Fmt.time(m.today[s].addingTimeInterval(60 * Double(model.prefs.iqama[s.rawValue])), tz))").font(.footnote).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
             if now { Text("الآن").font(.caption.weight(.semibold)).foregroundStyle(s.stone.tint) }
             Spacer()
             Text(Fmt.time(m.today[s], tz)).font(.system(.title2, design: .rounded).weight(.semibold)).monospacedDigit().foregroundStyle(now ? s.stone.tint : .white)

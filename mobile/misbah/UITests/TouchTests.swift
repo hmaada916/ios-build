@@ -166,6 +166,51 @@ final class TouchTests: XCTestCase {
         guard let i = s.icons.matching(NSPredicate(format: "label CONTAINS %@", "ظْم")).allElementsBoundByIndex.first(where: \.isHittable) else { snap("71-no-icon"); return }
         i.tap(); for n in 0..<8 { snap("71-open-\(n)") }
     }
+    /// تنبيهات الأذان: الدعاء يتبدّل بالسحب، والأنواع الثلاثة، ووقت إقامة كل صلاة
+    func testAlerts() {
+        let a = launch("alerts", "at"), c = a.descendants(matching: .any)["preview"].firstMatch
+        XCTAssert(c.waitForExistence(timeout: 20)); XCTAssert(c.label.contains("أذان"), c.label); let one = c.label
+        drag(c, 190, 0); Thread.sleep(forTimeInterval: 1); XCTAssertNotEqual(c.label, one, "الدعاء ما تبدّل"); snap("26-alerts")
+        a.buttons["الإقامة"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1); XCTAssert(c.label.contains("الإقامة لصلاة"), c.label)
+        a.swipeUp(); Thread.sleep(forTimeInterval: 1); snap("26-alerts-iqama")
+        let s = a.descendants(matching: .any).matching(identifier: "iqama-3").firstMatch; for _ in 0..<3 where !s.exists || !s.isHittable { a.swipeUp() }
+        XCTAssert(has(a, "بعد الأذان بـ 10 دقائق").exists); let plus = s.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'increment' OR identifier CONTAINS[c] 'increment'")).firstMatch
+        XCTAssert(plus.exists, s.debugDescription); if plus.exists { plus.tap(); XCTAssert(has(a, "بعد الأذان بـ 11 دقيقة").waitForExistence(timeout: 3)) }
+    }
+    /// التنبيه الحقيقي: يوصل، ويطلع معه زر «صلّيت»
+    func testNotification() {
+        let a = launch("alerts", "at"), s = XCUIApplication(bundleIdentifier: "com.apple.springboard"), t = a.buttons["جرّب التنبيه"]
+        XCTAssert(t.waitForExistence(timeout: 20)); t.tap(); let ok = s.buttons["Allow"]; if ok.waitForExistence(timeout: 4) { ok.tap() }
+        XCTAssert(has(a, "يوصلك بعد 5").waitForExistence(timeout: 5)); XCUIDevice.shared.press(.home)
+        let n = s.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "يحين الآن موعد أذان")).firstMatch
+        XCTAssert(n.waitForExistence(timeout: 12), "ما وصل"); snap("27-notification"); if n.exists { n.press(forDuration: 1.2); Thread.sleep(forTimeInterval: 1.5); snap("27-notification-open"); XCTAssert(s.buttons["صلّيت"].exists, "زر صلّيت") }
+    }
+    /// خرزة الصوت: ضغطة مطوّلة وسحب على «اختبر»، ثم اختبار كامل باليد
+    func testVoiceGem() {
+        let k = launch("coach", index: 562); for t in ["التالي", "التالي", "التالي", "ابدأ"] { let b = k.buttons[t]; XCTAssert(b.waitForExistence(timeout: 20), t); b.tap(); Thread.sleep(forTimeInterval: 0.7) }
+        XCTAssert(k.buttons["gem-mic"].waitForExistence(timeout: 5)); snap("60-gem")
+        let a = launch("hide", index: 562), g = a.buttons["gem-mic"]; XCTAssert(g.waitForExistence(timeout: 20)); Thread.sleep(forTimeInterval: 1)
+        let c = g.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)); c.press(forDuration: 0.6, thenDragTo: c.withOffset(CGVector(dx: -86, dy: -110)))
+        Thread.sleep(forTimeInterval: 0.8); XCTAssertEqual(g.label, "اختبر"); snap("61-gem-test"); g.tap()
+        XCTAssert(a.staticTexts["كم آية تكمّلها من حفظك؟"].waitForExistence(timeout: 6)); snap("62-test-setup")
+        let v = a.switches.firstMatch; for _ in 0..<3 where !v.isHittable { a.swipeUp() }; if v.value as? String == "1" { v.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap() }
+        if v.value as? String == "1" { v.switches.firstMatch.tap() }; XCTAssertEqual(v.value as? String, "0")
+        a.buttons["ابدأ"].tap()
+        for i in 0..<5 {
+            let all = a.buttons["اكشفها كلها"]; XCTAssert(all.waitForExistence(timeout: 6), "سؤال \(i)"); if i == 0 { a.descendants(matching: .any)["answer"].firstMatch.tap(); Thread.sleep(forTimeInterval: 0.4); snap("63-test-ask") }
+            all.tap(); let y = a.buttons[i == 2 ? "تلخبطت" : "حافظها"]; XCTAssert(y.waitForExistence(timeout: 4)); y.tap()
+            let n = a.buttons[i == 4 ? "النتيجة" : "السؤال التالي"]; XCTAssert(n.waitForExistence(timeout: 4)); n.tap(); Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssert(a.staticTexts["4 من 5"].waitForExistence(timeout: 5)); Thread.sleep(forTimeInterval: 1.5); snap("64-test-result")
+    }
+    /// محفوظي يدخل جدول المراجعة، والبحث بالمعنى يلقى آيات ما فيها الكلمة نفسها
+    func testHifzAndMeaning() {
+        let a = launch("feature", "hifz"), b = a.buttons["محفوظي"]; XCTAssert(b.waitForExistence(timeout: 20)); b.tap()
+        let f = a.searchFields.firstMatch; XCTAssert(f.waitForExistence(timeout: 5)); f.tap(); f.typeText("الملك"); let m = a.buttons["الملك"].firstMatch; XCTAssert(m.waitForExistence(timeout: 5)); if !m.isSelected { m.tap() }; snap("65-known"); 
+        a.buttons["تم"].firstMatch.tap(); XCTAssert(has(a, "ابدأ المراجعة").waitForExistence(timeout: 5)); snap("66-hifz")
+        let q = launch("quran"), s = q.searchFields.firstMatch; XCTAssert(s.waitForExistence(timeout: 20)); s.tap(); s.typeText("بر الوالدين")
+        XCTAssert(has(q, "قريبة بالمعنى").waitForExistence(timeout: 25)); snap("67-meaning")
+    }
     func testPrayerAndSettings() {
         let a = launch("prayer"), b = a.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "صلّيت", "العصر")).firstMatch
         XCTAssert(b.waitForExistence(timeout: 20)); b.tap(); XCTAssert(b.isSelected); a.swipeUp(); snap("24-prayer-bottom")

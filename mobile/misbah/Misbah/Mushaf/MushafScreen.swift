@@ -7,12 +7,15 @@ struct MushafScreen: View {
     @ObservedObject private var store = QuranStore.shared
     @ObservedObject private var reciter = Reciter.shared
     @ObservedObject private var listener = Listener.shared
+    @ObservedObject private var hifz = Hifz.shared
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: Sheet?
+    @State private var test = false
+    @State private var coach = false
     @State private var card: ShareCard.Content?
     @State private var pay = false
-    enum Sheet: String, Identifiable { case look, index, memorize, voice; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case look, index, memorize, voice, hifz; var id: String { rawValue } }
 
     init(start: MushafStart) { self.start = start; _control = StateObject(wrappedValue: MushafControl(page: start.page)) }
 
@@ -25,10 +28,14 @@ struct MushafScreen: View {
                 Color(uiColor: theme.bg).ignoresSafeArea()
                 MushafPager(control: control, tint: UIColor(accent)).environment(\.layoutDirection, .leftToRight).ignoresSafeArea()   // الترتيب من عندنا، بدون قلب ثاني من النظام
                 if control.chrome { dock.padding(.horizontal, 14).padding(.bottom, 10).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                if coach {
+                    Color.black.opacity(0.5).ignoresSafeArea().transition(.opacity).onTapGesture {}
+                    CoachCards { withAnimation(.easeOut(duration: 0.25)) { coach = false }; hifz.data.coach = true }.padding(.horizontal, 16).padding(.bottom, 24).transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { bars }
-            .toolbar(control.chrome ? .visible : .hidden, for: .navigationBar, .bottomBar)
+            .toolbar(control.chrome && !coach ? .visible : .hidden, for: .navigationBar, .bottomBar)
             .solidBars(Color(uiColor: theme.bg))
         }
         .tint(accent)
@@ -42,12 +49,18 @@ struct MushafScreen: View {
         }
         .sheet(item: $card) { c in CardMaker(content: c).environmentObject(model).modifier(SheetLook(dark: true, tint: model.stone.tint)) }
         .sheet(isPresented: $pay) { NafisView().modifier(SheetLook(dark: true, tint: model.stone.tint)) }
+        .sheet(item: Binding(get: { listener.done?.mode == .recite && !test ? listener.done : nil }, set: { if $0 == nil { listener.done = nil } })) { r in
+            SessionSheet(r: r, again: { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { voice() } }).modifier(SheetLook(dark: true, tint: Stone.turquoise.tint)).presentationDetents([.large])
+        }
+        .fullScreenCover(isPresented: $test) { TestCover(page: control.page, scope: .page(control.page), open: { control.go(ayah: $0) }).modifier(SheetLook(dark: true, tint: Stone.amber.tint)) }
         .onAppear {
-            UIApplicationIdle.hold(true)
+            UIApplicationIdle.hold(true); listener.done = nil
+            if start.review { store.hide = .words; hifz.data.mode = .recite }
+            if !hifz.data.coach, RootView.shot == nil || RootView.shot == "coach" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { coach = true } } }
             if let a = start.ayah { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { control.go(ayah: a) }; if start.play { reciter.play(from: a) } }
             shot()
         }
-        .onDisappear { UIApplicationIdle.hold(false); listener.stop(); store.hide = .none }
+        .onDisappear { UIApplicationIdle.hold(false); listener.stop(); store.hide = .none; store.wrong = []; store.soft = [] }
     }
 
     @ToolbarContentBuilder private var bars: some ToolbarContent {
@@ -67,7 +80,7 @@ struct MushafScreen: View {
             Spacer()
             Button { if reciter.ayah == nil { listener.stop(); reciter.play(from: firstAyah) } else { reciter.stop() } } label: { Image(systemName: reciter.ayah == nil ? "play.fill" : "stop.fill") }.accessibilityLabel(reciter.ayah == nil ? "استمع" : "أوقف التلاوة")
             Spacer()
-            Button { voice() } label: { Image(systemName: listener.active ? "mic.fill" : "mic") }.accessibilityLabel(listener.active ? "أوقف التسميع" : "سمّع بصوتك")
+            Button { sheet = .hifz } label: { Image(systemName: "checklist") }.accessibilityLabel("أخطائي")
         }
     }
     private var title: (String, String) {
@@ -79,16 +92,25 @@ struct MushafScreen: View {
         let m = Mushaf.shared, r = m.ayahs(onPage: control.page)
         return m.page(ofAyah: r.lowerBound) == control.page || r.lowerBound == r.upperBound ? r.lowerBound : r.lowerBound + 1
     }
+    private var busy: Bool { listener.active || (hifz.data.mode == .listen && reciter.ayah != nil) }
+    /// ضغطة على خرزة الصوت
     private func voice() {
         if listener.active { listener.stop(); return }
-        guard Nafis.shared.active else { pay = true; return }
-        listener.start(from: store.hide == .none ? nil : firstAyah)
+        switch hifz.data.mode {
+        case .listen: if reciter.ayah == nil { reciter.play(from: firstAyah) } else { reciter.stop() }
+        case .test: reciter.stop(); test = true
+        case .recite:
+            // المتابعة كلمة كلمة مجانية، وكشف الأخطاء ضمن الباقة. ومع الكلمات المخفية يبدأ من أول الصفحة
+            let hidden = store.hide != .none, mode: Recital.Mode = Nafis.shared.active ? .recite : .follow
+            listener.start(mode, from: hidden ? firstAyah : nil, memory: hidden)
+        }
     }
 
     // MARK: الأسفل
     private var dock: some View {
         VStack(spacing: 10) {
             if reciter.ayah != nil { player } else if listener.active { hearing }
+            GemMic(mode: hifz.data.mode, active: busy, beat: (listener.word ?? reciter.word) ?? 0, ink: Color(uiColor: theme.ink), tap: voice, pick: { hifz.data.mode = $0 }).zIndex(2)
             JuzStrand(page: control.page, stone: model.stone, ink: Color(uiColor: theme.ink)) { control.go($0, animated: false) }
         }
         .animation(.easeOut(duration: 0.25), value: reciter.ayah == nil)
@@ -130,7 +152,8 @@ struct MushafScreen: View {
                 Image(systemName: "waveform").font(.title3).foregroundStyle(accent).pulsing()
                 VStack(alignment: .leading, spacing: 1) {
                     Text(listener.ayah.map { Mushaf.shared.name($0) } ?? "اقرأ، والمصحف يتابعك").font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(listener.slips.isEmpty ? "ما فيه أخطاء" : (listener.slips.count == 1 ? "كلمة تحتاج مراجعة" : "\(listener.slips.count) كلمات تحتاج مراجعة")).font(.caption).foregroundStyle(.secondary)
+                    if listener.mode == .follow { Button { listener.stop(); pay = true } label: { Text("كشف الأخطاء ضمن نَظْم برو").font(.caption) }.buttonStyle(.plain).foregroundStyle(accent) }
+                    else { let n = listener.recital?.bad ?? 0; Text(n == 0 ? "ما فيه أخطاء" : (n == 1 ? "كلمة تحتاج مراجعة" : (n == 2 ? "كلمتين تحتاج مراجعة" : "\(n) \(n <= 10 ? "كلمات" : "كلمة") تحتاج مراجعة"))).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
                 Button { listener.stop() } label: { Image(systemName: "stop.fill") }.accessibilityLabel("أوقف التسميع")
@@ -144,8 +167,20 @@ struct MushafScreen: View {
         case .look: LookPanel(pay: { sheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { pay = true } }).presentationDetents([.medium, .large])
         case .index: NavigationStack { QuranIndex(open: { p, a in sheet = nil; if let a { control.go(ayah: a) } else { control.go(p, animated: false) } }).navigationTitle("الفهرس").navigationBarTitleDisplayMode(.inline) }
         case .memorize: MemorizePanel(page: control.page, done: { sheet = nil }).presentationDetents([.medium, .large])
+        case .hifz:
+            NavigationStack {
+                Locked(text: "كل كلمة تغلط فيها تنحفظ لك لين تتقنها") { HifzView(open: { s in sheet = nil; if s.review { store.hide = .words; hifz.data.mode = .recite }; if let a = s.ayah { control.go(ayah: a) } else { control.go(s.page, animated: false) } }) }
+                    .navigationTitle("أخطائي ومراجعتي").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { sheet = nil } } }
+            }
+            .modifier(SheetLook(dark: true, tint: Stone.turquoise.tint))
         case .voice: VoicePanel(surah: Mushaf.shared.place(reciter.ayah ?? firstAyah).surah).presentationDetents([.medium, .large])
         }
+    }
+
+    private static var sample: Recital {
+        let m = Mushaf.shared, a = m.index(67, 1); var r = Recital(.recite, memory: true, from: m.ayahs[a])
+        for w in m.ayahs[a]..<m.ayahs[a + 12] { r.reach(w) }
+        r.note("1", m.ayahs[a + 2] + 7, .init(kind: .wrong)); r.note("2", m.ayahs[a + 7] + 3, .init(kind: .missed)); r.note("3", m.ayahs[a + 4] + 5, .init(kind: .tajweed, note: "الغنّة")); r.seconds = 214; return r
     }
 
     /// لقطات الاختبار
@@ -158,7 +193,11 @@ struct MushafScreen: View {
         case "zoom": control.chrome = false; store.data.zoom = 1.6
         case "hide": store.hide = .words
         case "recite": reciter.play(from: firstAyah)
-        case "listen": listener.start(file: (1...7).map { URL(string: String(format: "https://everyayah.com/data/Husary_64kbps/%03d%03d.mp3", Mushaf.shared.place(firstAyah).surah, $0))! })
+        case "listen": listener.start(.recite, file: Listener.sample(Mushaf.shared.place(firstAyah).surah, Array(1...7)))
+        // تسميع من الحفظ وفيه آية ناقصة: لازم تطلع الخلاصة وفيها خطأ
+        case "slip": store.hide = .words; listener.start(.recite, from: firstAyah, memory: true, file: Listener.sample(Mushaf.shared.place(firstAyah).surah, [1, 2, 4, 5, 6]))
+        case "summary": listener.done = Self.sample
+        case "modes", "coach": break
         case "looks": sheet = .look
         default: break
         }
@@ -331,7 +370,7 @@ struct MemorizePanel: View {
             Form {
                 Section {
                     Picker("إخفاء", selection: $store.hide) { Text("بدون").tag(QuranStore.Hide.none); Text("أول كلمة تبقى").tag(QuranStore.Hide.words); Text("كل الكلمات").tag(QuranStore.Hide.all) }.pickerStyle(.segmented)
-                } header: { Text("أخفِ الكلمات") } footer: { Text("اضغط على الكلمة المخفية تنكشف. ومع «سمّع بصوتك» تنكشف وأنت تقرأ.") }
+                } header: { Text("أخفِ الكلمات") } footer: { Text("اضغط على الكلمة المخفية تنكشف. ومع «سمّع» تنكشف وأنت تقرأ.") }
                 Section("كرّر مقطع") {
                     pick("من", $from); pick("إلى", $to)
                     Picker("كل آية", selection: $store.data.repeatEach) { ForEach([1, 2, 3, 5, 7, 10], id: \.self) { Text(Fmt.times($0)).tag($0) } }

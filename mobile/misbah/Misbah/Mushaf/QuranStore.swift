@@ -26,6 +26,7 @@ final class QuranStore: ObservableObject {
     @Published var hide = Hide.none { didSet { shown = [] } }
     @Published var shown: Set<Int> = []
     @Published var wrong: Set<Int> = []
+    @Published var soft: Set<Int> = []        // ملاحظات النطق
 
     private init() { data = Tolerant.load("quran", or: Data()) }
 
@@ -39,7 +40,7 @@ final class QuranStore: ObservableObject {
         if var k = data.khatma, p == k.page + 1 || p == k.page + 2 { k.page = p - 1; data.khatma = k }
     }
     func finished(_ p: Int) {
-        let k = AppModel.shared.key(Date()); data.read[k, default: 0] += 1
+        let k = AppModel.shared.key(Date()); data.read[k, default: 0] += 1; Hifz.shared.seen()
         if var x = data.khatma, p == x.page + 1 { x.page = p; if p == Mushaf.pageCount { x.done += 1; x.page = 0; x.start = Date() }; data.khatma = x }
     }
     var readToday: Int { data.read[AppModel.shared.key(Date())] ?? 0 }

@@ -9,6 +9,8 @@ struct PageLook: Equatable {
     var hide = QuranStore.Hide.none
     var shown: Set<Int> = []                 // كلمات انكشفت بالحفظ
     var wrong: Set<Int> = []                 // كلمات انقرت غلط
+    var soft: Set<Int> = []                  // كلمات عليها ملاحظة نطق
+    static let red = UIColor(red: 1, green: 0.42, blue: 0.36, alpha: 1), gold = UIColor(red: 0.93, green: 0.62, blue: 0.12, alpha: 1)
     var bare = false                         // الأدوات ظاهرة: بدون الترويسة ورقم الصفحة
 }
 
@@ -56,7 +58,7 @@ final class PageCanvas: UIView {
                         let f = CGRect(x: tok.x + 2, y: r.y - l.em * 0.16, width: max(6, tok.w - 5), height: l.em * 0.42)
                         c.addPath(CGPath(roundedRect: f, cornerWidth: min(f.width, f.height) / 2, cornerHeight: f.height / 2, transform: nil)); c.setFillColor(t.soft.cgColor); c.fillPath(); continue
                     }
-                    let color = tok.kind == .quarter ? t.line : (k.wrong.contains(tok.ref) && tok.kind == .word ? UIColor(red: 1, green: 0.42, blue: 0.36, alpha: 1) : t.ink)
+                    let color = tok.kind == .quarter ? t.line : (tok.kind != .word ? t.ink : (k.wrong.contains(tok.ref) ? PageLook.red : (k.soft.contains(tok.ref) ? PageLook.gold : t.ink)))
                     if let line = tok.line {
                         c.saveGState(); c.translateBy(x: tok.x + l.em * 0.08, y: base); c.scaleBy(x: l.em / 100, y: -l.em / 100); c.textMatrix = .identity; c.textPosition = .zero
                         c.setFillColor((tok.kind == .end ? (k.marks[tok.ref] ?? t.line) : color).cgColor); CTLineDraw(line, c); c.restoreGState(); continue

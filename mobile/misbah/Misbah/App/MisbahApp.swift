@@ -4,6 +4,7 @@ import SwiftUI
 struct MisbahApp: App {
     @StateObject private var model = AppModel.shared
     @Environment(\.scenePhase) private var phase
+    init() { NotifyDelegate.shared.start() }      // قبل ما يخلص الإطلاق، عشان التنبيه اللي فتح التطبيق يوصل
 
     var body: some Scene {
         WindowGroup {
@@ -13,7 +14,7 @@ struct MisbahApp: App {
                 .environment(\.locale, Fmt.locale)
                 .preferredColorScheme(.dark)
                 .tint(model.stone.tint)
-                .onChange(of: phase) { p in if p == .active { model.becameActive() } }
+                .onChange(of: phase) { p in if p == .active { model.becameActive() } else if p == .background { Notifier.planRefresh(); if model.prefs.notifyQuran { Notifier.reschedule(model.prefs) } } }
                 .onOpenURL { u in
                     let a = u.pathComponents.last.flatMap(Int.init)
                     model.show {
@@ -30,6 +31,7 @@ struct MisbahApp: App {
                 }
                 .onAppear { Task.detached(priority: .utility) { Mushaf.warm() } }
         }
+        .backgroundTask(.appRefresh(Notifier.refreshID)) { await MainActor.run { Notifier.reschedule(AppModel.shared.prefs); Notifier.planRefresh() } }
     }
 }
 
@@ -65,11 +67,12 @@ struct RootView: View {
         case "athkar": model.tab = 1
         case "tasbih": model.tab = 2
         case "quran": model.tab = 3
-        case "page", "mark", "ayahsheet", "zoom", "hide", "recite", "listen", "looks": QuranStore.shared.data.zoom = 1; model.openMushaf = MushafStart(page: i ?? 592, ayah: nil)
+        case "page", "mark", "ayahsheet", "zoom", "hide", "recite", "listen", "looks", "slip", "summary", "modes", "coach": QuranStore.shared.data.zoom = 1; model.openMushaf = MushafStart(page: i ?? 592, ayah: nil)
         case "feature": model.openFeature = e["MISBAH_CAT"].flatMap(Feature.init(rawValue:))
         case "paywall": model.paywall = true
         case "live": model.prefs.live = true; model.refresh()
-        case "prayer", "qibla": model.tab = 4
+        case "prayer", "qibla", "alerts": model.tab = 4
+        case "test-ask", "test-voice", "test-result": model.openFeature = .test
         case "splash": DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             guard let v = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController() else { return }
             v.modalPresentationStyle = .fullScreen

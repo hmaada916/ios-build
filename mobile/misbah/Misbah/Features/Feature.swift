@@ -2,10 +2,11 @@ import SwiftUI
 
 /// خزانة الأحجار: كل ميزة حجر، ينوّر اليوم اللي تستخدمه فيه
 enum Feature: String, CaseIterable, Identifiable, Codable {
-    case khatma, names, duas, prophet, ruqyah, own, loved, sunan, friday, ramadan, umrah, hajj, adab, calendar, record, cards, voice, times, booklet, lock, icons
+    case hifz, test, find, khatma, names, duas, prophet, ruqyah, own, loved, sunan, friday, ramadan, umrah, hajj, adab, calendar, record, cards, voice, times, booklet, lock, icons
     var id: String { rawValue }
     static let start: [Feature] = [.khatma, .names, .duas, .own, .calendar, .ruqyah, .umrah, .cards]
     static let sections: [(String, [Feature])] = [
+        ("حفظك وتلاوتك", [.hifz, .test, .find]),
         ("كل يوم", [.khatma, .names, .own, .loved, .sunan, .record]),
         ("أدعية ورقية", [.duas, .prophet, .ruqyah, .adab]),
         ("مواسم", [.friday, .ramadan, .umrah, .hajj, .calendar]),
@@ -13,6 +14,9 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
     ]
     private var info: (String, String, Stone) {
         switch self {
+        case .hifz: return ("أخطائي ومراجعتي", "checklist", .turquoise)
+        case .test: return ("اختبرني", "questionmark", .amber)
+        case .find: return ("وش هالآية؟", "waveform", .lapis)
         case .khatma: return ("الختمة", "book.closed.fill", .turquoise)
         case .names: return ("أسماء الله", "sparkles", .amber)
         case .duas: return ("أدعية القرآن", "text.book.closed.fill", .lapis)
@@ -39,7 +43,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
     var name: String { info.0 }
     var symbol: String { info.1 }
     var stone: Stone { info.2 }
-    var premium: Bool { [.voice, .times, .booklet].contains(self) }
+    var premium: Bool { [.hifz, .voice, .times, .booklet].contains(self) }
 }
 
 /// حجر منقوش عليه رمز الميزة
@@ -132,6 +136,9 @@ struct FeatureScreen: View {
     }
     @ViewBuilder private var content: some View {
         switch feature {
+        case .hifz: Locked(text: "كل كلمة تغلط فيها تنحفظ لك لين تتقنها") { HifzView() }
+        case .test: TestView()
+        case .find: FindView()
         case .khatma: KhatmaView()
         case .names: NamesView()
         case .duas: DuaList(ids: ["x-quran"], stone: feature.stone)

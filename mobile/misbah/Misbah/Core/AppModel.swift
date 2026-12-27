@@ -37,6 +37,11 @@ struct Prefs: Codable, Equatable {
     var notifyEvening = false
     var notifySleep = false
     var notifyKahf = false
+    var notifyDua = true                  // دعاء أو حديث مع كل تنبيه صلاة
+    var notifyIqama = false
+    var iqama = [25, 20, 20, 10, 20]      // كم دقيقة بين الأذان والإقامة، بترتيب الصلوات
+    var iqamaBefore = 5                   // ننبه قبل الإقامة بكم دقيقة (0 = وقتها)
+    var notifyQuran = false
     var morningAt = 6 * 60
     var eveningAt = 17 * 60
     var sleepAt = 22 * 60 + 30
@@ -58,7 +63,7 @@ struct Prefs: Codable, Equatable {
 }
 
 /// من وين ينفتح المصحف
-struct MushafStart: Identifiable, Equatable { var page: Int; var ayah: Int?; var play = false; var id: String { "\(page)-\(ayah ?? -1)" } }
+struct MushafStart: Identifiable, Equatable { var page: Int; var ayah: Int?; var play = false; var review = false; var id: String { "\(page)-\(ayah ?? -1)" } }
 
 @MainActor
 final class AppModel: NSObject, ObservableObject {
@@ -98,7 +103,7 @@ final class AppModel: NSObject, ObservableObject {
     private func save<T: Encodable>(_ v: T, _ k: String) { if let d = try? JSONEncoder().encode(v) { store.set(d, forKey: k) } }
     private func notifyKeysChanged(_ o: Prefs) -> Bool {
         func k(_ p: Prefs) -> [AnyHashable] {
-            [p.place, p.method, p.hanafi, p.remindBefore, p.notifyPrayers, p.notifyMorning, p.notifyEvening, p.notifySleep, p.notifyKahf, p.hijriBadge, p.hijriShift, p.morningAt, p.eveningAt, p.sleepAt]
+            [p.place, p.method, p.hanafi, p.remindBefore, p.notifyPrayers, p.notifyMorning, p.notifyEvening, p.notifySleep, p.notifyKahf, p.notifyDua, p.notifyIqama, p.iqama, p.iqamaBefore, p.notifyQuran, p.hijriBadge, p.hijriShift, p.morningAt, p.eveningAt, p.sleepAt]
         }
         return k(o) != k(prefs)
     }
@@ -113,6 +118,7 @@ final class AppModel: NSObject, ObservableObject {
     /// بيانات للّقطات بس
     func demo() {
         guard ProcessInfo.processInfo.environment["MISBAH_SHOT"] != nil else { return }
+        Hifz.shared.demo()
         var l: [String: DayLog] = [:]
         for i in 0..<364 { var d = DayLog(); let r = (i * 37 + i * i * 11) % 13; if i < 12 || r > 2 { d.done = r > 7 ? ["morning", "evening"] : ["morning"] }; d.tasbih = r > 5 || i < 5 ? 100 + r * 9 : 0; if r > 8 { d.prayers = [0, 1, 2, 3, 4] }; l[key(day(i).0)] = d }
         l[key(now)]?.extra = ["f-khatma", "f-names", "f-calendar"]; log = l
@@ -156,6 +162,8 @@ final class AppModel: NSObject, ObservableObject {
     func finished(_ id: String) { edit { $0.done.insert(id) } }
     func addTasbih(_ n: Int = 1) { edit { $0.tasbih += n } }
     func togglePrayer(_ s: Salah) { edit { if !$0.prayers.insert(s.rawValue).inserted { $0.prayers.remove(s.rawValue) } } }
+    /// من زر «صلّيت» على التنبيه: يوم التنبيه نفسه، حتى لو انضغط بعد نص الليل
+    func prayed(_ s: Salah, _ day: String) { log[day, default: DayLog()].prayers.insert(s.rawValue) }
     func has(_ id: String) -> Bool { today.extra.contains(id) }
     func toggle(_ id: String) { edit { if !$0.extra.insert(id).inserted { $0.extra.remove(id) } } }
     static func full(_ d: DayLog) -> Bool { d.done.contains("morning") || d.done.contains("evening") }

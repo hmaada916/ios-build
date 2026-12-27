@@ -51,7 +51,21 @@ for DEV in "$@"; do
   shot 54-athkar athkar $A
   shot 55-prayer prayer $M
   shot 56-settings settings $D
+  for k in at pre iqama; do shot 57-alerts-$k alerts $M $k; done
+  shot 61-coach coach $I morning 562
+  shot 62-modes modes $I morning 562
+  WAIT=7 shot 63-summary summary $I morning 562
+  shot 64-hifz feature $A hifz
+  SIMCTL_CHILD_MISBAH_NAFIS=0 shot 64-hifz-free feature $A hifz
+  shot 66-test feature $A test
+  shot 67-test-ask test-ask $A
+  WAIT=7 shot 68-test-result test-result $A
   WAIT=15 UNTIL='listen (1:7|gave up)' shot 60-listen listen $A morning 1
+  # الذكاء فعلًا: صوت قارئ حقيقي، ويلقى الآية ويكشف الآية الناقصة ويصحح الاختبار
+  WAIT=8 UNTIL='listen (55:3|gave up)' shot 65-find feature $A find
+  WAIT=8 UNTIL='recital recite|gave up' shot 69-slip slip $I morning 562
+  WAIT=8 UNTIL='recital test|gave up' shot 69-test-voice test-voice $A
+  grep -E "recital|gave up|fed" "$OUT/log-${DEV// /}.txt" | cut -c1-200
   kill $LOG; xcrun simctl shutdown "$ID"
   # أول تقرير تعطّل: السبب وأعلى الدوال
   R=$(ls -t ~/Library/Logs/DiagnosticReports/Misbah*.ips 2>/dev/null | tail -1); [ -z "$R" ] || python3 - "$R" <<'PY'

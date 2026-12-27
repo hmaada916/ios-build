@@ -10,8 +10,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.1.0"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "2.2.0"
+    CURRENT_PROJECT_VERSION: "4"
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGNING_ALLOWED: NO
     CODE_SIGNING_REQUIRED: NO
@@ -45,7 +45,8 @@ targets:
         NSMicrophoneUsageDescription: عشان نسمعك وأنت تقرأ أو تسبّح، ونسجّل أذكارك بصوتك. الصوت يبقى على جهازك.
         NSSpeechRecognitionUsageDescription: عشان نحسب تسبيحك وأنت تقوله بصوتك.
         NSSupportsLiveActivities: true
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [app.kon.misbah.refresh]
         CADisableMinimumFrameDurationOnPhone: true
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.misbah, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon, ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Icon-moon Icon-turquoise Icon-agate Icon-lapis" } }
   MisbahWidget:

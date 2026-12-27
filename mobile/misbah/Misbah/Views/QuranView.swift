@@ -40,6 +40,7 @@ struct QuranView: View {
                 .padding(14).panel(22)
             }
             .buttonStyle(Press())
+            HStack(spacing: 6) { FeatureGem(feature: .find); FeatureGem(feature: .test); FeatureGem(feature: .hifz) }.padding(.top, 6)
         }
         .padding(.vertical, 6)
     }
@@ -88,6 +89,7 @@ struct QuranIndex: View {
     @State private var q = ""
     @State private var part = 0
     @State private var found: [Int] = []
+    @State private var close: [Int] = []       // قريبة بالمعنى، من التفسير
     private let m = Mushaf.shared
     init(head: AnyView? = nil, open: @escaping (Int, Int?) -> Void) { self.head = head; self.open = open }
 
@@ -115,11 +117,11 @@ struct QuranIndex: View {
             }
         }
         .scrollContentBackground(head == nil ? .automatic : .hidden)
-        .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "سورة، رقم صفحة، أو كلمة من آية")
+        .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "سورة، آية، أو معنى مثل الصبر")
         .task(id: q) {
-            let t = q; guard searching else { found = []; return }
+            let t = q; guard searching else { found = []; close = []; return }
             try? await Task.sleep(nanoseconds: 180_000_000); guard !Task.isCancelled else { return }
-            let r = await Task.detached { Mushaf.shared.search(t) }.value; if !Task.isCancelled { found = r }
+            let r = await Task.detached { Mushaf.shared.search(t) }.value; guard !Task.isCancelled else { return }; found = r; let c = await Task.detached { Meaning.shared.search(t, skip: Set(r)) }.value; if !Task.isCancelled { close = c }
         }
     }
     @ViewBuilder private var results: some View {
@@ -128,8 +130,9 @@ struct QuranIndex: View {
         }
         if !surahs.isEmpty { Section("السور") { ForEach(surahs, id: \.self) { surah($0) } }.listRowBackground(Color.primary.opacity(0.06)) }
         if !found.isEmpty { Section(found.count >= 200 ? "أول 200 آية" : "\(found.count) آية") { ForEach(found, id: \.self) { ayah($0, nil) } }.listRowBackground(Color.primary.opacity(0.06)) }
-        if surahs.isEmpty && found.isEmpty && Int(q) == nil {
-            VStack(spacing: 6) { Text("ما لقينا «\(q)»").font(.headline); Text("جرّب كلمة وحدة من الآية بدون تشكيل.").font(.subheadline).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear)
+        if !close.isEmpty { Section { ForEach(close, id: \.self) { ayah($0, nil) } } header: { Text("قريبة بالمعنى") } footer: { Text("من التفسير الميسر.") }.listRowBackground(Color.primary.opacity(0.06)) }
+        if surahs.isEmpty && found.isEmpty && close.isEmpty && Int(q) == nil {
+            VStack(spacing: 6) { Text("ما لقينا «\(q)»").font(.headline); Text("جرّب كلمة وحدة، أو اقرأها بـ«وش هالآية؟».").font(.subheadline).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear)
         }
     }
     private func surah(_ s: Int) -> some View {

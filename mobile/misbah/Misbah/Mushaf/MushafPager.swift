@@ -137,7 +137,7 @@ struct MushafPager: UIViewRepresentable {
         private func cells(_ f: (PageCell) -> Void) { view?.visibleCells.compactMap { $0 as? PageCell }.forEach(f) }
 
         private func look() -> PageLook {
-            var k = PageLook(); k.theme = store.theme; k.tint = tint; k.hide = store.hide; k.shown = store.shown; k.wrong = store.wrong; k.bare = control.chrome && !vertical
+            var k = PageLook(); k.theme = store.theme; k.tint = tint; k.hide = store.hide; k.shown = store.shown; k.wrong = store.wrong; k.soft = store.soft; k.bare = control.chrome && !vertical
             for m in store.data.marks { k.marks[m.ayah] = UIColor(m.stone.tint) }
             return k
         }

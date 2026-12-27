@@ -76,7 +76,7 @@ jobs:
             grep -E "error:" build.log | sort -u || tail -50 build.log; exit 1
           fi
           APP=build/App.xcarchive/Products/Applications/Misbah.app
-          test -d "$APP/PlugIns/MisbahWidget.appex"; for f in athkar.json extra.json daily.json mushaf.json qcf4.json tafsir.json UthmanicHafs.ttf Amiri-Bold.ttf bead.wav; do test -f "$APP/$f"; done; for f in NazmLock-Light NazmLock-Regular NazmLock-SemiBold; do test -f "$APP/PlugIns/MisbahWidget.appex/$f.ttf"; done; test "$(ls "$APP" | grep -c woff2)" = 48
+          test -d "$APP/PlugIns/MisbahWidget.appex"; for f in athkar.json extra.json adhan.json daily.json mushaf.json qcf4.json tafsir.json UthmanicHafs.ttf Amiri-Bold.ttf bead.wav; do test -f "$APP/$f"; done; for f in NazmLock-Light NazmLock-Regular NazmLock-SemiBold; do test -f "$APP/PlugIns/MisbahWidget.appex/$f.ttf"; done; test "$(ls "$APP" | grep -c woff2)" = 48
           lipo -info "$APP/Misbah"; /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist"
           rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/ && zip -qry Misbah.ipa Payload && ls -la Misbah.ipa
       - uses: actions/upload-artifact@v4
