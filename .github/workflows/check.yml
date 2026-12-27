@@ -1,0 +1,29 @@
+# فحص الكود بس، على أجهزة إنتل: لما تزدحم أجهزة آبل سيليكون. ما يطلع ملف
+name: Code check
+
+on:
+  workflow_dispatch:
+
+concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: read }
+defaults: { run: { working-directory: mobile/misbah } }
+
+jobs:
+  check:
+    strategy: { fail-fast: false, matrix: { image: [macos-26-intel, macos-15-intel] } }
+    name: check-${{ matrix.image }}
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v beta | sort -V | tail -1); [ -z "$X" ] || sudo xcode-select -s "$X"
+          Tools/fetch_fonts.sh && brew install -q xcodegen && xcodegen generate -q && xcodebuild -version
+      - name: Compile
+        run: |
+          xcodebuild -project Misbah.xcodeproj -scheme Misbah -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd ONLY_ACTIVE_ARCH=NO ARCHS=x86_64 -IDEBuildingContinueBuildingAfterErrors=YES build-for-testing > sim.log 2>&1 && ok=1 || ok=0
+          grep -E "error:" sim.log | sort -u | grep -v '^ *|' | cut -d: -f1-9 | sed 's#.*/misbah/##' | head -60 || true
+          grep -E "warning:" sim.log | grep misbah | sort -u | head -30 || true
+          tail -3 sim.log; [ $ok = 1 ]
