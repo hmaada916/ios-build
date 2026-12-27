@@ -52,8 +52,9 @@ final class Reciter: NSObject, ObservableObject {
         tick(playing); info()
     }
     func stop() {
+        let was = ayah != nil || player != nil                 // ما كان فيه تلاوة: ما نلمس جلسة الصوت
         job?.cancel(); player?.stop(); player = nil; ayah = nil; word = nil; playing = false; loading = false; range = nil
-        tick(false); MPNowPlayingInfoCenter.default().nowPlayingInfo = nil; Library.audio(false)
+        tick(false); MPNowPlayingInfoCenter.default().nowPlayingInfo = nil; if was { Library.audio(false) }
     }
     func skip(_ d: Int) { guard let a = ayah else { return }; eachDone = 0; basmala = false; start(max(0, min(6235, a + d))) }
     func rate(_ r: Double) { store.data.rate = r; player?.rate = Float(r); info() }

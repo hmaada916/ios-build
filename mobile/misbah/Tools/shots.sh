@@ -18,6 +18,7 @@ for DEV in "$@"; do
     ( export SIMCTL_CHILD_MISBAH_SHOT="$2" SIMCTL_CHILD_MISBAH_NOW="$3" SIMCTL_CHILD_MISBAH_CAT="${4:-morning}"; [ -z "${5:-}" ] || export SIMCTL_CHILD_MISBAH_INDEX="$5"
       xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null )
     for _ in $(seq 80); do [ "$(grep -c "MISBAH ready" "$L")" -gt "$n" ] && break; sleep 0.5; done
+    [ "$(grep -c "MISBAH ready" "$L")" -gt "$n" ] || { echo "error: HANG $1"; sample Misbah 2 -file "$OUT/hang-$1.txt" >/dev/null 2>&1; }
     sleep "${WAIT:-3.5}"; [ -z "${UNTIL:-}" ] || for _ in $(seq "${TRIES:-18}"); do grep -qE "$UNTIL" "$OUT/log-${DEV// /}.txt" && break; sleep 5; done
     xcrun simctl io "$ID" screenshot "$OUT/${DEV// /}-$1.png" >/dev/null 2>&1; echo "$1 $((SECONDS-T0))s"
     local up; up="$(xcrun simctl spawn "$ID" launchctl list)"; [[ "$up" == *"UIKitApplication:app.kon.misbah["* ]] || echo "error: CRASH $1"

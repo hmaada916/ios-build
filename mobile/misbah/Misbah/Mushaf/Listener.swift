@@ -66,7 +66,7 @@ final class Listener: ObservableObject {
                 try Task.checkCancellation()
                 let e = Ear(); ear = e; recital = Recital(mode, memory: memory, from: a.map { Mushaf.shared.ayahs[$0] })
                 try await aim(a, to: z, keep: finder != nil)
-                if file.isEmpty { try await e.open() } else { Task { await Self.feed(file, e); if RootView.shot == "fix" { try? await Task.sleep(nanoseconds: 4_000_000_000); stop() } } }
+                if file.isEmpty { await Feel.shared.sounds.ready(); try await e.open() } else { Task { await Self.feed(file, e); if RootView.shot == "fix" { try? await Task.sleep(nanoseconds: 4_000_000_000); stop() } } }
                 try Task.checkCancellation()
                 state = .listening
             } catch { if !Task.isCancelled { fail(error) } }
@@ -74,7 +74,7 @@ final class Listener: ObservableObject {
     }
     private func fail(_ error: Error) {
         guard !(error is CancellationError) else { return }
-        ear?.close()
+        if let e = ear { Task.detached { e.close() } }
         state = .failed(error as? Ear.Fault == .denied ? "المايك مقفل للتطبيق. افتحه من إعدادات الآيفون." : (error is Ear.Fault ? "ما قدرنا نفتح المايك الحين." : "أول مرة نحتاج إنترنت ننزّل ملف السمع (42 ميجا). تأكد من الاتصال وجرّب."))
         NSLog("MISBAH listen gave up \(error)")
     }
@@ -107,8 +107,8 @@ final class Listener: ObservableObject {
         let e = ear, s = session, r = recital, judged = judged, waiting = halt.at != nil || finder != nil || moving, n = turn
         ear = nil; session = nil; recital = nil; state = .off; ayah = nil; word = nil; stuck = nil; cheer = false; saying = false; halt = Halt(); finder = nil; moving = false
         guard e != nil || s != nil else { return }
-        e?.close()
         closing = Task {
+            await Task.detached { e?.close() }.value
             let tail = (try? await s?.end()) ?? []
             s?.dispose(); Library.audio(false)
             guard save, judged, var r else { return }
