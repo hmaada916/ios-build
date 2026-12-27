@@ -128,7 +128,7 @@ struct GemView: UIViewRepresentable {
         v.isOpaque = false; v.backgroundColor = .clear; v.layer.isOpaque = false
         v.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         v.colorPixelFormat = .bgra8Unorm
-        v.preferredFramesPerSecond = UIScreen.main.maximumFramesPerSecond
+        v.preferredFramesPerSecond = RootView.shot == nil ? UIScreen.main.maximumFramesPerSecond : 12     // الاختبار على أجهزة بطيئة
         v.autoResizeDrawable = false
         v.isUserInteractionEnabled = false
         v.isAccessibilityElement = false
@@ -151,7 +151,7 @@ struct GemView: UIViewRepresentable {
             let scale = min(view.traitCollection.displayScale, GemGPU.shared.maxScale)
             let want = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
             if view.drawableSize != want { view.drawableSize = want }
-            let now = CACurrentMediaTime(); let dt = min(now - last, 1.0 / 30); last = now
+            let now = CACurrentMediaTime(); let dt = min(now - last, RootView.shot == nil ? 1.0 / 30 : 0.09); last = now
             let moving = scene.step(CGFloat(dt))
             var c = GemCanvas(); scene.draw(&c, size: size)
             guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable, let cb = GemGPU.shared.queue?.makeCommandBuffer() else { return }

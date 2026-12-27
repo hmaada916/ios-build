@@ -61,6 +61,7 @@ struct RootView: View {
         let e = ProcessInfo.processInfo.environment
         guard let s = e["MISBAH_SHOT"] else { return }
         let i = e["MISBAH_INDEX"].flatMap(Int.init)
+        DispatchQueue.main.async { DispatchQueue.main.async { NSLog("MISBAH ready \(s) %.2f", Self.age) } }     // التصوير ينتظر هذا السطر
         if e["MISBAH_DEMO"] != nil { model.demo() }
         if let t = e["MISBAH_THEME"] { QuranStore.shared.data.theme = t }
         switch s {
@@ -82,5 +83,11 @@ struct RootView: View {
         default: break
         }
     }
-    static var shot: String? { ProcessInfo.processInfo.environment["MISBAH_SHOT"] }
+    static let shot = ProcessInfo.processInfo.environment["MISBAH_SHOT"]
+    /// كم ثانية من ما انفتح التطبيق
+    private static var age: Double {
+        var p = kinfo_proc(), n = MemoryLayout<kinfo_proc>.stride, q = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&q, 4, &p, &n, nil, 0) == 0 else { return -1 }
+        let t = p.kp_proc.p_starttime; return Date().timeIntervalSince1970 - Double(t.tv_sec) - Double(t.tv_usec) / 1e6
+    }
 }

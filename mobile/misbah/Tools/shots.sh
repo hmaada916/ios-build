@@ -9,14 +9,16 @@ for DEV in "$@"; do
   ID="${UDID:-$(xcrun simctl list devices available | grep -E "^ *$DEV \(" | tail -1 | grep -oE '[0-9A-F-]{36}')}"; [ -n "$ID" ] || { echo "no $DEV"; continue; }
   LIMIT=240 xcrun simctl boot "$ID"; LIMIT=360 xcrun simctl bootstatus "$ID" -b >/dev/null; echo "booted $((SECONDS-T0))s"
   xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-  xcrun simctl install "$ID" "$APP"
+  LIMIT=240 xcrun simctl install "$ID" "$APP"
   command xcrun simctl spawn "$ID" log stream --predicate 'process == "Misbah" AND eventMessage CONTAINS "MISBAH"' > "$OUT/log-${DEV// /}.txt" 2>&1 & LOG=$!
   xcrun simctl privacy "$ID" grant location app.kon.misbah
   shot() { # اسم شاشة وقت تصنيف رقم
     [ -z "${ONLY:-}" ] || [[ "$1" =~ ^($ONLY) ]] || return 0
+    local L="$OUT/log-${DEV// /}.txt" n; n=$(grep -c "MISBAH ready" "$L")
     ( export SIMCTL_CHILD_MISBAH_SHOT="$2" SIMCTL_CHILD_MISBAH_NOW="$3" SIMCTL_CHILD_MISBAH_CAT="${4:-morning}"; [ -z "${5:-}" ] || export SIMCTL_CHILD_MISBAH_INDEX="$5"
       xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null )
-    sleep "${WAIT:-5}"; [ -z "${UNTIL:-}" ] || for _ in $(seq "${TRIES:-18}"); do grep -qE "$UNTIL" "$OUT/log-${DEV// /}.txt" && break; sleep 5; done
+    for _ in $(seq 80); do [ "$(grep -c "MISBAH ready" "$L")" -gt "$n" ] && break; sleep 0.5; done
+    sleep "${WAIT:-3.5}"; [ -z "${UNTIL:-}" ] || for _ in $(seq "${TRIES:-18}"); do grep -qE "$UNTIL" "$OUT/log-${DEV// /}.txt" && break; sleep 5; done
     xcrun simctl io "$ID" screenshot "$OUT/${DEV// /}-$1.png" >/dev/null 2>&1; echo "$1 $((SECONDS-T0))s"
     local up; up="$(xcrun simctl spawn "$ID" launchctl list)"; [[ "$up" == *"UIKitApplication:app.kon.misbah["* ]] || echo "error: CRASH $1"
   }
@@ -41,12 +43,12 @@ for DEV in "$@"; do
   shot 10-hide hide $D morning 582
   WAIT=14 shot 11-recite recite $A morning 1
   shot 12-looks looks $I morning 592
-  [ -z "${ONLY:-}" ] || for w in 1.4 1.8 2.2 2.6 3; do WAIT=$w shot "14-open-$w" page $I morning 592; done   # لحظة ما يطلع المصحف: لازم تبين 592 من أولها
-  for t in black madinah sukkari amber turquoise agate lapis moon; do SIMCTL_CHILD_MISBAH_THEME=$t WAIT=5 shot "13-theme-$t" page $I morning 592; done
+  [ -z "${ONLY:-}" ] || for w in 0.1 0.5 1 1.6; do WAIT=$w shot "14-open-$w" page $I morning 592; done   # لحظة ما يطلع المصحف: لازم تبين 592 من أولها
+  for t in black madinah sukkari amber turquoise agate lapis moon; do SIMCTL_CHILD_MISBAH_THEME=$t shot "13-theme-$t" page $I morning 592; done
   SIMCTL_CHILD_MISBAH_THEME=night shot 20-paywall paywall $M
   SIMCTL_CHILD_MISBAH_NAFIS=0 shot 20-paywall-free paywall $M
-  SIMCTL_CHILD_MISBAH_NAFIS=0 WAIT=4 shot 20-hub-free features $A
-  i=21; for f in khatma names duas prophet ruqyah own loved sunan friday ramadan umrah hajj adab calendar record cards voice times booklet icons lock; do WAIT=4 shot "$i-$f" feature $A $f; i=$((i+1)); done
+  SIMCTL_CHILD_MISBAH_NAFIS=0 WAIT=3 shot 20-hub-free features $A
+  i=21; for f in khatma names duas prophet ruqyah own loved sunan friday ramadan umrah hajj adab calendar record cards voice times booklet icons lock; do WAIT=3 shot "$i-$f" feature $A $f; i=$((i+1)); done
   shot 50-today-fajr today $F
   shot 51-reader reader $A evening 7
   shot 52-done done $M evening
@@ -68,7 +70,7 @@ for DEV in "$@"; do
   WAIT=8 UNTIL='listen (55:3|gave up)' shot 65-find feature $A find
   WAIT=8 UNTIL='recital recite|gave up' shot 69-slip slip $I morning 562
   WAIT=8 UNTIL='recital test|gave up' shot 69-test-voice test-voice $A
-  grep -E "recital|gave up|fed" "$OUT/log-${DEV// /}.txt" | cut -c1-200
+  grep -E "recital|gave up|fed" "$OUT/log-${DEV// /}.txt" | cut -c1-200; echo "ready: $(grep -oE "MISBAH ready .*" "$OUT/log-${DEV// /}.txt" | cut -d" " -f3- | tr "\n" ",")"
   kill $LOG; LIMIT=60 xcrun simctl shutdown "$ID"; echo "end $((SECONDS-T0))s"
   # أول تقرير تعطّل: السبب وأعلى الدوال
   R=$(ls -t ~/Library/Logs/DiagnosticReports/Misbah*.ips 2>/dev/null | tail -1); [ -z "$R" ] || python3 - "$R" <<'PY'
