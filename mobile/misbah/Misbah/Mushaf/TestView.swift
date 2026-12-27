@@ -23,7 +23,7 @@ struct TestView: View {
     @ObservedObject private var nafis = Nafis.shared
     private let page: Int, open: ((Int) -> Void)?      // open: من داخل المصحف، تنفتح الآية بنفس الشاشة
     private var m: Mushaf { .shared }
-    init(page: Int = QuranStore.shared.data.page, scope: Scope? = nil, open: ((Int) -> Void)? = nil) { self.page = page; self.open = open; _scope = State(initialValue: scope ?? .surah(Mushaf.shared.place(Mushaf.shared.ayahs(onPage: page).lowerBound).surah)) }
+    @MainActor init(page p: Int? = nil, scope: Scope? = nil, open: ((Int) -> Void)? = nil) { let page = p ?? QuranStore.shared.data.page; self.page = page; self.open = open; _scope = State(initialValue: scope ?? .surah(Mushaf.shared.place(Mushaf.shared.ayahs(onPage: page).lowerBound).surah)) }
 
     var body: some View {
         Group { switch stage { case .setup: setup; case .asking: asking; case .result: result } }
