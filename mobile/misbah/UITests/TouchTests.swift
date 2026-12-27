@@ -209,7 +209,7 @@ final class TouchTests: XCTestCase {
         let f = a.searchFields.firstMatch; XCTAssert(f.waitForExistence(timeout: 5)); f.tap(); f.typeText("الملك"); let m = a.buttons["الملك"].firstMatch; XCTAssert(m.waitForExistence(timeout: 5)); if !m.isSelected { m.tap() }; snap("65-known"); 
         a.buttons["تم"].firstMatch.tap(); XCTAssert(has(a, "ابدأ المراجعة").waitForExistence(timeout: 5)); snap("66-hifz")
         let q = launch("quran"), s = q.searchFields.firstMatch; XCTAssert(s.waitForExistence(timeout: 20)); s.tap(); s.typeText("بر الوالدين")
-        XCTAssert(has(q, "قريبة بالمعنى").waitForExistence(timeout: 25)); snap("67-meaning")
+        XCTAssert(has(q, "بر الوالدين").waitForExistence(timeout: 25)); XCTAssert(has(q, "الإسراء، الآية 23").waitForExistence(timeout: 25)); snap("67-meaning")
     }
     func testPrayerAndSettings() {
         let a = launch("prayer"), b = a.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "صلّيت", "العصر")).firstMatch

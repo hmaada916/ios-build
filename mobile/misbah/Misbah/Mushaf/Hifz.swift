@@ -50,18 +50,20 @@ final class Hifz: ObservableObject {
                 let all = m.words(onPage: p), got = w.filter(all.contains)
                 guard Double(got.count) >= Double(all.count) * 0.6 else { continue }
                 let bad = r.slips.filter { all.contains($0.key) && $0.value.kind != .tajweed }.count
-                d.pages["\(p)"] = Self.next(d.pages["\(p)"], score: 1 - Double(bad) / Double(max(1, got.count)))
+                d.pages["\(p)"] = Self.next(d.pages["\(p)"], bad: bad, of: got.count)
             }
         }
         data = d; seen()
     }
-    /// مواعيد المراجعة: الصفحة المتقنة تبعد كل مرة، واللي فيها أخطاء ترجع لك بكرة
-    static func next(_ o: Page?, score s: Double, now: Date = Date()) -> Page {
-        var p = o ?? Page(every: 1, due: now); let first = p.times == 0
-        if s >= 0.985 { p.every = first ? max(3, p.every) : min(90, max(2, p.every * 2.2)) }
-        else if s >= 0.94 { p.every = first ? 2 : max(1, min(30, p.every * 1.3)) }
-        else { p.every = 1 }
-        p.score = s; p.times += 1; p.due = Calendar.current.startOfDay(for: now).addingTimeInterval(86400 * p.every.rounded()); return p
+    /// مواعيد المراجعة: الصفحة المتقنة تبعد كل مرة لين ثلاثة أشهر، وغلطة وحدة تقرّبها، واللي فيها أخطاء ترجع لك بكرة
+    static func next(_ o: Page?, bad: Int, of n: Int, now: Date = Date()) -> Page {
+        var p = o ?? Page(every: 1, due: now), days: Double; let first = p.times == 0
+        switch bad {
+        case 0: p.every = first ? max(3, p.every) : min(90, max(3, p.every * 2.2)); days = p.every
+        case 1: p.every = max(2, p.every * 0.6); days = p.every
+        default: p.every = max(1, p.every * 0.25); days = 1
+        }
+        p.score = 1 - Double(bad) / Double(max(1, n)); p.times += 1; p.due = Calendar.current.startOfDay(for: now).addingTimeInterval(86400 * days.rounded()); return p
     }
     var due: [Int] { due(by: Date()) }
     func due(by d: Date) -> [Int] { data.pages.filter { $0.value.due <= d }.sorted { $0.value.due < $1.value.due }.compactMap { Int($0.key) } }
