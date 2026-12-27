@@ -1,0 +1,131 @@
+# تطبيق نَظْم: يبني IPA غير موقّع + لقطات من محاكي iOS 27 و iOS 26
+name: Misbah app
+
+on:
+  push:
+    branches-ignore: [ipa-builds]
+    paths: ["mobile/misbah/**", ".github/workflows/misbah.yml"]
+  # تشغيل يدوي مختصر يوفّر دقائق الماك: only = لقطات محددة (regex)، test = اختبار واحد، older = الأنظمة القديمة
+  workflow_dispatch:
+    inputs:
+      only: { description: "لقطات محددة، مثل: 04|11|12", default: "" }
+      test: { description: "اختبارات محددة بفاصلة، مثل: testMushaf,testWidgets", default: "" }
+      older: { description: "iOS 18 و26", type: boolean, default: false }
+      ipa: { description: "الملف مع الاختبار", type: boolean, default: true }
+      small: { description: "مع older: أصغر شاشة بس (iOS 18، SE)، بدون 26 و27 وبدون الملف", type: boolean, default: false }
+
+concurrency: { group: "misbah-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: write }
+env: { ONLY: "${{ inputs.only }}", TEST: "${{ inputs.test }}" }
+defaults: { run: { working-directory: mobile/misbah } }
+
+jobs:
+  build:
+    if: ${{ !inputs.small }}
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: Tools/fetch_fonts.sh && brew install -q xcodegen && xcodegen generate -q && xcodebuild -version
+      - name: Boot the simulator while building
+        run: xcrun simctl boot "$(xcrun simctl list devices available | grep -E '^ *iPhone 18 Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')" || true
+      - name: Simulator build
+        run: |
+          if ! xcodebuild -project Misbah.xcodeproj -scheme Misbah -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd ONLY_ACTIVE_ARCH=YES ARCHS=arm64 -IDEBuildingContinueBuildingAfterErrors=YES build > sim.log 2>&1; then
+            grep -E "error:" sim.log | sort -u | grep -v '^ *|' | cut -d: -f1-9 | sed 's#.*/misbah/##' | head -60 || true; tail -3 sim.log; exit 1
+          fi
+          grep -E "warning:" sim.log | grep misbah | sort -u | head -30 || true
+      # only = none: الاختبارات بس
+      - name: App and location for the tests only
+        if: inputs.only == 'none'
+        run: xcrun simctl bootstatus booted -b >/dev/null; xcrun simctl install booted build/dd/Build/Products/Debug-iphonesimulator/Misbah.app; xcrun simctl privacy booted grant location app.kon.misbah
+      - name: Screenshots iOS 27
+        if: inputs.only != 'none'
+        run: Tools/shots.sh build/dd/Build/Products/Debug-iphonesimulator/Misbah.app shots "iPhone 18 Pro"
+      - name: Push screenshots to ipa-builds branch
+        if: inputs.only != 'none'
+        run: |
+          for f in shots/*.png; do sips -s format jpeg -s formatOptions 86 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          ../../.github/scripts/publish-ipa.sh shots misbah-ios27
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Touch tests
+        run: |
+          xcodebuild -project Misbah.xcodeproj -scheme Misbah -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/dd $(for t in ${TEST//,/ }; do printf " -only-testing:MisbahUITests/TouchTests/%s" "$t"; done) test > test.log 2>&1 && ok=1 || ok=0
+          grep -E "error:|Test Case.*(passed|failed)" test.log | sort -u | head -40; [ $ok = 1 ] || { tail -15 test.log; exit 1; }
+      - name: Push touch screenshots
+        if: always()
+        run: |
+          mkdir -p ui && cp /tmp/misbah-ui/* ui/ || exit 0
+          for f in ui/*.png; do sips -s format jpeg -s formatOptions 86 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          ../../.github/scripts/publish-ipa.sh ui misbah-ios27-ui
+        env: { GH_TOKEN: "${{ github.token }}" }
+
+  # الملف: مع [ipa] أو [older] أو يدويًا، بنفس وقت الاختبارات
+  ipa:
+    if: (github.event_name == 'workflow_dispatch' && !inputs.small && inputs.ipa) || contains(github.event.head_commit.message, '[older]') || contains(github.event.head_commit.message, '[ipa]')
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: Tools/fetch_fonts.sh && brew install -q xcodegen && xcodegen generate -q
+      - name: Archive (unsigned)
+        run: |
+          if ! xcodebuild -project Misbah.xcodeproj -scheme Misbah -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build.log 2>&1; then
+            grep -E "error:" build.log | sort -u || tail -50 build.log; exit 1
+          fi
+          APP=build/App.xcarchive/Products/Applications/Misbah.app
+          test -d "$APP/PlugIns/MisbahWidget.appex"; for f in athkar.json extra.json daily.json mushaf.json qcf4.json tafsir.json UthmanicHafs.ttf Amiri-Bold.ttf bead.wav; do test -f "$APP/$f"; done; for f in NazmLock-Light NazmLock-Regular NazmLock-SemiBold; do test -f "$APP/PlugIns/MisbahWidget.appex/$f.ttf"; done; test "$(ls "$APP" | grep -c woff2)" = 48
+          lipo -info "$APP/Misbah"; /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/ && zip -qry Misbah.ipa Payload && ls -la Misbah.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: Nazm-unsigned, path: mobile/misbah/Misbah.ipa, retention-days: 3 }
+      - name: Push IPA to ipa-builds branch
+        run: ../../.github/scripts/publish-ipa.sh Misbah.ipa Nazm
+        env: { GH_TOKEN: "${{ github.token }}" }
+
+  # الأقدم: يشتغل يدويًا أو إذا رسالة الـ commit فيها [older]
+  older:
+    if: inputs.older || contains(github.event.head_commit.message, '[older]')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.small && '["18"]' || '["18","26"]') }}
+        include:
+          - { os: "18", image: macos-15, xcode: /Applications/Xcode_26.3.app, device: "iPhone SE (3rd generation)", runtime: "iOS 18.5" }
+          - ${{ fromJSON(inputs.small && '{"os":"18"}' || '{"os":"26","image":"macos-latest","xcode":"","device":"iPhone 17e","runtime":"iOS 26.5"}') }}
+    name: older-${{ matrix.os }}
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        env: { XC: "${{ matrix.xcode }}", DEV: "${{ matrix.device }}", RT: "${{ matrix.runtime }}" }
+        run: |
+          [ -z "$XC" ] || sudo xcode-select -s "$XC"
+          Tools/fetch_fonts.sh && brew install -q xcodegen && xcodegen generate -q && xcodebuild -version
+          ID=$(xcrun simctl list devices "$RT" available | grep -F "$DEV (" | head -1 | grep -oE '[0-9A-F-]{36}' || true)
+          [ -n "$ID" ] || ID=$(xcrun simctl create MisbahTest "$DEV" "$(xcrun simctl list runtimes | grep -F "$RT" | grep -oE 'com.apple.CoreSimulator.SimRuntime[^ ]*')")
+          echo "UDID=$ID" >> "$GITHUB_ENV"; echo "device $ID"
+      - name: Build and screenshot
+        run: |
+          xcodebuild -project Misbah.xcodeproj -scheme Misbah -configuration Debug -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build/dd build > sim.log 2>&1 || { grep -E "error:" sim.log | sort -u; tail -5 sim.log; exit 1; }
+          Tools/shots.sh build/dd/Build/Products/Debug-iphonesimulator/Misbah.app shots old
+      - name: Push screenshots to ipa-builds branch
+        run: |
+          for f in shots/*.png; do sips -s format jpeg -s formatOptions 86 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          ../../.github/scripts/publish-ipa.sh shots misbah-ios${{ matrix.os }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Touch tests
+        run: |
+          xcodebuild -project Misbah.xcodeproj -scheme Misbah -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/dd $(for t in ${TEST//,/ }; do printf " -only-testing:MisbahUITests/TouchTests/%s" "$t"; done) test > test.log 2>&1 && ok=1 || ok=0
+          grep -E "error:|Test Case.*(passed|failed)" test.log | sort -u | head -40; [ $ok = 1 ] || { tail -15 test.log; exit 1; }
+      - name: Push touch screenshots
+        if: always()
+        run: |
+          mkdir -p ui && cp /tmp/misbah-ui/* ui/ || exit 0
+          for f in ui/*.png; do sips -s format jpeg -s formatOptions 86 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          ../../.github/scripts/publish-ipa.sh ui misbah-ios${{ matrix.os }}-ui
+        env: { GH_TOKEN: "${{ github.token }}" }

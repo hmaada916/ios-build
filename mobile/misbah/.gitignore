@@ -1,0 +1,9 @@
+Misbah.xcodeproj/
+Misbah/Info.plist
+Widget/Info.plist
+build/
+Payload/
+*.ipa
+*.log
+shots/
+Misbah/Resources/QCF4/

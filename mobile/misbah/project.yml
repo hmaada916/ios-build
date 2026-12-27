@@ -1,0 +1,86 @@
+# نَظْم (الاسم الداخلي Misbah): تطبيق أذكار ومسبحة. مشروع Xcode يتولّد منه بـ XcodeGen على GitHub Actions.
+name: Misbah
+options:
+  bundleIdPrefix: app.kon
+  deploymentTarget: { iOS: "16.0" }
+  developmentLanguage: ar
+packages:
+  Adhan: { url: https://github.com/batoulapps/adhan-swift, exactVersion: 1.4.0 }
+  Tilawa: { url: https://github.com/yazinsai/tilawa, exactVersion: 3.0.0 }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.1.0"
+    CURRENT_PROJECT_VERSION: "3"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    # PREVIEW: مفتاح يفتح باقة نَظْم برو للتجربة. احذفه قبل نسخة متجر آبل
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PREVIEW"
+targets:
+  Misbah:
+    type: application
+    platform: iOS
+    sources: [Misbah, Shared]
+    dependencies:
+      - package: Adhan
+      - package: Tilawa
+      - target: MisbahWidget
+    info:
+      path: Misbah/Info.plist
+      properties:
+        CFBundleDisplayName: نَظْم
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar]
+        CFBundleURLTypes: [{ CFBundleURLName: app.kon.misbah, CFBundleURLSchemes: [misbah] }]
+        UIAppFonts: [Amiri-Regular.ttf, Amiri-Bold.ttf, UthmanicHafs.ttf, NazmLock-Light.ttf, NazmLock-Regular.ttf, NazmLock-SemiBold.ttf]
+        UILaunchStoryboardName: LaunchScreen
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: نستخدم موقعك لحساب مواقيت الصلاة واتجاه القبلة، ويبقى على جهازك.
+        NSMicrophoneUsageDescription: عشان نسمعك وأنت تقرأ أو تسبّح، ونسجّل أذكارك بصوتك. الصوت يبقى على جهازك.
+        NSSpeechRecognitionUsageDescription: عشان نحسب تسبيحك وأنت تقوله بصوتك.
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [audio]
+        CADisableMinimumFrameDurationOnPhone: true
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.misbah, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon, ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Icon-moon Icon-turquoise Icon-agate Icon-lapis" } }
+  MisbahWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Shared
+      - Misbah/Core/Stone.swift
+      - Misbah/Core/Prayer.swift
+      - { path: Misbah/Resources/daily.json, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/UthmanicHafs.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/Amiri-Regular.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/Amiri-Bold.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/NazmLock-Light.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/NazmLock-Regular.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/NazmLock-SemiBold.ttf, buildPhase: resources }
+    dependencies: [{ package: Adhan }]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: نَظْم
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSWidgetWantsLocation: true
+        NSSupportsLiveActivities: true
+        UIAppFonts: [Amiri-Regular.ttf, Amiri-Bold.ttf, UthmanicHafs.ttf, NazmLock-Light.ttf, NazmLock-Regular.ttf, NazmLock-SemiBold.ttf]
+        NSLocationWhenInUseUsageDescription: لحساب مواقيت الصلاة في مكانك.
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.misbah.widget, SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PREVIEW WIDGET" } }
+  MisbahUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: Misbah }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: app.kon.misbah.uitests } }
+schemes:
+  Misbah: { build: { targets: { Misbah: all, MisbahUITests: [test] } }, test: { targets: [MisbahUITests] } }

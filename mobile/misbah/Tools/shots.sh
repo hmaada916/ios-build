@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# لقطات من المحاكي: shots.sh <App.app> <مجلد> <اسم الجهاز...>
+set -uo pipefail
+APP="$1"; OUT="$2"; shift 2; mkdir -p "$OUT"
+for DEV in "$@"; do
+  ID="${UDID:-$(xcrun simctl list devices available | grep -E "^ *$DEV \(" | tail -1 | grep -oE '[0-9A-F-]{36}')}"; [ -n "$ID" ] || { echo "no $DEV"; continue; }
+  xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
+  xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+  xcrun simctl install "$ID" "$APP"
+  xcrun simctl spawn "$ID" log stream --predicate 'process == "Misbah" AND eventMessage CONTAINS "MISBAH"' > "$OUT/log-${DEV// /}.txt" 2>&1 & LOG=$!
+  xcrun simctl privacy "$ID" grant location app.kon.misbah
+  shot() { # اسم شاشة وقت تصنيف رقم
+    [ -z "${ONLY:-}" ] || [[ "$1" =~ ^($ONLY) ]] || return 0
+    SIMCTL_CHILD_MISBAH_SHOT="$2" SIMCTL_CHILD_MISBAH_NOW="$3" SIMCTL_CHILD_MISBAH_CAT="${4:-morning}" ${5:+env SIMCTL_CHILD_MISBAH_INDEX="$5"} \
+      xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null
+    sleep "${WAIT:-5}"; [ -z "${UNTIL:-}" ] || for _ in $(seq 40); do grep -qE "$UNTIL" "$OUT/log-${DEV// /}.txt" && break; sleep 5; done
+    xcrun simctl io "$ID" screenshot "$OUT/${DEV// /}-$1.png" >/dev/null 2>&1; echo "$1"
+    local up; up="$(xcrun simctl spawn "$ID" launchctl list)"; [[ "$up" == *"UIKitApplication:app.kon.misbah["* ]] || echo "error: CRASH $1"
+  }
+  export SIMCTL_CHILD_MISBAH_NAFIS=1 SIMCTL_CHILD_MISBAH_DEMO=1
+  A=2026-12-27T13:20:00Z; I=2026-12-27T17:30:00Z; F=2026-12-27T03:10:00Z; M=2026-12-27T15:10:00Z; D=2026-12-27T10:00:00Z
+  # أول ما ينفتح التطبيق: فيديو قصير، عشان نشوف اللون من أول إطار
+  if [ -z "${ONLY:-}" ] || [[ "00-launch" =~ ^($ONLY) ]]; then
+    xcrun simctl io "$ID" recordVideo --codec h264 --force "$OUT/00-launch.mp4" >/dev/null 2>&1 & V=$!; sleep 3
+    for n in "$I" "$F"; do SIMCTL_CHILD_MISBAH_SHOT=today SIMCTL_CHILD_MISBAH_NOW="$n" xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null; sleep 4; done
+    kill -INT $V; wait $V; ls -la "$OUT/00-launch.mp4"
+  fi
+  WAIT=12 shot 01-today today $A
+  shot 00-splash splash $A
+  shot 02-features features $A
+  shot 03-quran quran $I
+  WAIT=7 shot 04-page592 page $I morning 592
+  shot 05-page1 page $I morning 1
+  shot 06-page255 page $M morning 255
+  shot 07-mark mark $I morning 293
+  shot 08-ayahsheet ayahsheet $A morning 440
+  shot 09-zoom zoom $I morning 562
+  shot 10-hide hide $D morning 582
+  WAIT=14 shot 11-recite recite $A morning 1
+  shot 12-looks looks $I morning 592
+  [ -z "${ONLY:-}" ] || for w in 1.4 1.8 2.2 2.6 3; do WAIT=$w shot "14-open-$w" page $I morning 592; done   # لحظة ما يطلع المصحف: لازم تبين 592 من أولها
+  for t in black madinah sukkari amber turquoise agate lapis moon; do SIMCTL_CHILD_MISBAH_THEME=$t WAIT=5 shot "13-theme-$t" page $I morning 592; done
+  SIMCTL_CHILD_MISBAH_THEME=night shot 20-paywall paywall $M
+  SIMCTL_CHILD_MISBAH_NAFIS=0 shot 20-paywall-free paywall $M
+  SIMCTL_CHILD_MISBAH_NAFIS=0 WAIT=4 shot 20-hub-free features $A
+  i=21; for f in khatma names duas prophet ruqyah own loved sunan friday ramadan umrah hajj adab calendar record cards voice times booklet icons lock; do WAIT=4 shot "$i-$f" feature $A $f; i=$((i+1)); done
+  shot 50-today-fajr today $F
+  shot 51-reader reader $A evening 7
+  shot 52-done done $M evening
+  shot 53-tasbih tasbih $D
+  shot 54-athkar athkar $A
+  shot 55-prayer prayer $M
+  shot 56-settings settings $D
+  WAIT=15 UNTIL='listen (1:7|gave up)' shot 60-listen listen $A morning 1
+  kill $LOG; xcrun simctl shutdown "$ID"
+  # أول تقرير تعطّل: السبب وأعلى الدوال
+  R=$(ls -t ~/Library/Logs/DiagnosticReports/Misbah*.ips 2>/dev/null | tail -1); [ -z "$R" ] || python3 - "$R" <<'PY'
+import json, sys
+j = json.loads(open(sys.argv[1]).read().split("\n", 1)[1]); t = next((x for x in j["threads"] if x.get("triggered")), j["threads"][0])
+print("error: crash", j.get("exception"), json.dumps(j.get("asi", {}), ensure_ascii=False)[:600])
+for f in t["frames"][:22]: print("error:  ", j["usedImages"][f["imageIndex"]].get("name"), f.get("symbol"), f.get("sourceFile"), f.get("sourceLine"))
+PY
+done
+true

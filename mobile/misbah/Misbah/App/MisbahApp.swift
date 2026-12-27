@@ -1,0 +1,83 @@
+import SwiftUI
+
+@main
+struct MisbahApp: App {
+    @StateObject private var model = AppModel.shared
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(model)
+                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.locale, Fmt.locale)
+                .preferredColorScheme(.dark)
+                .tint(model.stone.tint)
+                .onChange(of: phase) { p in if p == .active { model.becameActive() } }
+                .onOpenURL { u in
+                    let a = u.pathComponents.last.flatMap(Int.init)
+                    model.show {
+                        switch u.host {
+                        case "tasbih": model.tab = 2
+                        case "prayer": model.tab = 4
+                        case "wird": model.tab = 0; model.openCategory = model.suggested
+                        case "ayah": if let a, (0..<6236).contains(a) { model.read(ayah: a) }
+                        case "mushaf": model.openMushaf = MushafStart(page: QuranStore.shared.data.page, ayah: nil)
+                        case "feature": model.openFeature = Feature(rawValue: u.lastPathComponent)
+                        default: model.tab = 0
+                        }
+                    }
+                }
+                .onAppear { Task.detached(priority: .utility) { Mushaf.warm() } }
+        }
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        TabView(selection: $model.tab) {
+            TodayView().tabItem { Label("اليوم", systemImage: "sun.horizon.fill") }.tag(0)
+            AthkarView().tabItem { Label("الأذكار", systemImage: "hands.and.sparkles.fill") }.tag(1)
+            TasbihView().tabItem { Label("السبحة", systemImage: "circle.hexagongrid.fill") }.tag(2)
+            QuranView().tabItem { Label("المصحف", systemImage: "book.fill") }.tag(3)
+            PrayerView().tabItem { Label("الصلاة", systemImage: "location.north.fill") }.tag(4)
+        }
+        .fullScreenCover(item: $model.openCategory) { c in
+            NavigationStack { ReaderView(category: c, modal: true) }
+                .environmentObject(model).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale)
+                .preferredColorScheme(.dark).tint(model.stone.tint)
+        }
+        .fullScreenCover(item: $model.openMushaf) { MushafScreen(start: $0).environmentObject(model).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale) }
+        .fullScreenCover(item: $model.openFeature) { FeatureScreen(feature: $0).environmentObject(model) }
+        .sheet(isPresented: $model.paywall) { NafisView().modifier(SheetLook(dark: true, tint: model.stone.tint)) }
+        .onAppear(perform: route)
+    }
+
+    /// لقطات الاختبار فقط: يفتح شاشة محددة
+    private func route() {
+        let e = ProcessInfo.processInfo.environment
+        guard let s = e["MISBAH_SHOT"] else { return }
+        let i = e["MISBAH_INDEX"].flatMap(Int.init)
+        if e["MISBAH_DEMO"] != nil { model.demo() }
+        if let t = e["MISBAH_THEME"] { QuranStore.shared.data.theme = t }
+        switch s {
+        case "athkar": model.tab = 1
+        case "tasbih": model.tab = 2
+        case "quran": model.tab = 3
+        case "page", "mark", "ayahsheet", "zoom", "hide", "recite", "listen", "looks": QuranStore.shared.data.zoom = 1; model.openMushaf = MushafStart(page: i ?? 592, ayah: nil)
+        case "feature": model.openFeature = e["MISBAH_CAT"].flatMap(Feature.init(rawValue:))
+        case "paywall": model.paywall = true
+        case "live": model.prefs.live = true; model.refresh()
+        case "prayer", "qibla": model.tab = 4
+        case "splash": DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            guard let v = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController() else { return }
+            v.modalPresentationStyle = .fullScreen
+            (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first?.rootViewController?.present(v, animated: false)
+        }
+        case "reader", "ayah", "done": model.openCategory = Library.shared.category(e["MISBAH_CAT"] ?? "morning")
+        default: break
+        }
+    }
+    static var shot: String? { ProcessInfo.processInfo.environment["MISBAH_SHOT"] }
+}
