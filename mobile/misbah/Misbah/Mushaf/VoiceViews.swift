@@ -104,7 +104,7 @@ struct HaltCard: View {
 struct EdgeGlow: View {
     let tint: Color?
     var body: some View {
-        ZStack { if let tint { Rectangle().strokeBorder(tint.opacity(0.6), lineWidth: 24).blur(radius: 26).transition(.opacity).id(tint) } }
+        ZStack { if let tint { Rectangle().strokeBorder(tint.opacity(0.6), lineWidth: 12).blur(radius: 18).transition(.opacity).id(tint) } }
             .animation(.easeOut(duration: 0.35), value: tint).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 }

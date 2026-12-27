@@ -49,6 +49,11 @@ struct HifzView: View {
                 .onDelete { i in let w = Set(i.map { slips[$0].word }); hifz.data.slips.removeAll { w.contains($0.word) } }
             } header: { Text("كلمات تحتاج مراجعة") } footer: { if !slips.isEmpty { Text("إذا قريتها صح مرتين تطلع من القائمة لحالها.") } }
             .row()
+            Section {
+                Toggle("وقّفني لين أصححها", isOn: $hifz.data.halt)
+                Picker("صوت التنبيه", selection: $hifz.data.tone) { ForEach(Hifz.Tone.allCases) { Text($0.name).tag($0) } }.onChange(of: hifz.data.tone) { _ in Feel.shared.slip() }
+                Toggle("اهتزاز", isOn: $hifz.data.buzz)
+            } header: { Text("إذا غلطت وأنت تسمّع") } footer: { Text(hifz.data.halt ? "يوقف عند الكلمة الغلط وينبّهك، وما يكمّل لين تقراها صح. ولو أنت متأكد منها اضغط «قريتها صح»." : "يعلّم على الكلمة بالأحمر وتكمّل قراءتك، وتلقاها بالخلاصة.") }.row()
             if !hifz.data.takes.isEmpty {
                 Section("آخر التسميع") {
                     ForEach(hifz.data.takes.prefix(8)) { t in
@@ -61,11 +66,6 @@ struct HifzView: View {
                 }
                 .row()
             }
-            Section {
-                Toggle("وقّفني لين أصححها", isOn: $hifz.data.halt)
-                Picker("صوت التنبيه", selection: $hifz.data.tone) { ForEach(Hifz.Tone.allCases) { Text($0.name).tag($0) } }.onChange(of: hifz.data.tone) { _ in Feel.shared.slip() }
-                Toggle("اهتزاز", isOn: $hifz.data.buzz)
-            } header: { Text("إذا غلطت وأنت تسمّع") } footer: { Text(hifz.data.halt ? "يوقف عند الكلمة الغلط وينبّهك، وما يكمّل لين تقراها صح. ولو أنت متأكد منها اضغط «قريتها صح»." : "يعلّم على الكلمة بالأحمر وتكمّل قراءتك، وتلقاها بالخلاصة.") }.row()
             Section { Toggle("ملاحظات النطق والتجويد", isOn: $hifz.data.pronounce) } footer: { Text("يعلّم بالذهبي على الغنّة والمد والقلقلة ومخارج الحروف. للتدريب بس، وما تغني عن القراءة على شيخ.") }.row()
         }
         .scrollContentBackground(.hidden)

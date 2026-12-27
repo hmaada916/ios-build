@@ -185,7 +185,7 @@ final class Listener: ObservableObject {
     private func take(_ e: TilawaEvent) {
         guard !moving, var r = recital else { return }
         if finder != nil { return find(e) }
-        let old = r.slips; var call = Halt.Call.none, count = true
+        let old = r.slips; var call = Halt.Call.none, count = !halting || halt.at == nil
         if halting {
             switch e {
             case .position(let p):
@@ -227,6 +227,7 @@ final class Listener: ObservableObject {
         if off >= 4 { move(Mushaf.shared.ayah(ofWord: i)) }
     }
     private func show(_ i: Int) {
+        guard stuck == nil else { return }                                    // واقف: المؤشر ثابت على الكلمة
         if let a = ahead { if i < a, i > a - 60 { return }; ahead = nil }     // يعيد اللي انسمع قبل، والمؤشر ما يرجع
         let m = Mushaf.shared, a = m.ayah(ofWord: i)
         if ayah != a { ayah = a; let p = m.place(a); NSLog("MISBAH listen \(p.surah):\(p.ayah)") }
