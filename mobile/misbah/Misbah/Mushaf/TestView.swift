@@ -203,7 +203,7 @@ struct TestView: View {
             let a = pool[i].0, s = m.place(a).surah, c = m.words(ofAyah: a); var z = a + 1
             while z - a < 3, z + 1 < 6236, m.ayahs[z + 1] - m.ayahs[a + 1] < 9, m.place(z + 1).surah == s { z += 1 }
             o.append(Ask(ayah: a, cue: max(c.lowerBound, c.upperBound - 14)..<c.upperBound, answer: m.ayahs[a + 1]..<m.ayahs[z + 1]))
-            pool.removeAll { abs($0.0 - a) <= (pool.count > count * 3 ? 2 : 0) }
+            let gap = pool.count > count * 3 ? 2 : 0; pool.removeAll { abs($0.0 - a) <= gap }
         }
         return o
     }
