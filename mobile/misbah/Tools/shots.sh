@@ -2,28 +2,31 @@
 # لقطات من المحاكي: shots.sh <App.app> <مجلد> <اسم الجهاز...>
 set -uo pipefail
 APP="$1"; OUT="$2"; shift 2; mkdir -p "$OUT"
+# كل أمر للمحاكي له حد زمني: لو علّق ينقطع ويكمّل اللي بعده بدل ما يوقف كل شي
+xcrun() { perl -e 'alarm shift; exec @ARGV' "${LIMIT:-45}" /usr/bin/xcrun "$@" || { local r=$?; [ $r -lt 128 ] || echo "error: stuck $r: ${*:1:3}"; return $r; }; }
+T0=$SECONDS
 for DEV in "$@"; do
   ID="${UDID:-$(xcrun simctl list devices available | grep -E "^ *$DEV \(" | tail -1 | grep -oE '[0-9A-F-]{36}')}"; [ -n "$ID" ] || { echo "no $DEV"; continue; }
-  xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
+  LIMIT=240 xcrun simctl boot "$ID"; LIMIT=360 xcrun simctl bootstatus "$ID" -b >/dev/null; echo "booted $((SECONDS-T0))s"
   xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$ID" "$APP"
-  xcrun simctl spawn "$ID" log stream --predicate 'process == "Misbah" AND eventMessage CONTAINS "MISBAH"' > "$OUT/log-${DEV// /}.txt" 2>&1 & LOG=$!
+  command xcrun simctl spawn "$ID" log stream --predicate 'process == "Misbah" AND eventMessage CONTAINS "MISBAH"' > "$OUT/log-${DEV// /}.txt" 2>&1 & LOG=$!
   xcrun simctl privacy "$ID" grant location app.kon.misbah
   shot() { # اسم شاشة وقت تصنيف رقم
     [ -z "${ONLY:-}" ] || [[ "$1" =~ ^($ONLY) ]] || return 0
-    SIMCTL_CHILD_MISBAH_SHOT="$2" SIMCTL_CHILD_MISBAH_NOW="$3" SIMCTL_CHILD_MISBAH_CAT="${4:-morning}" ${5:+env SIMCTL_CHILD_MISBAH_INDEX="$5"} \
-      xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null
-    sleep "${WAIT:-5}"; [ -z "${UNTIL:-}" ] || for _ in $(seq 40); do grep -qE "$UNTIL" "$OUT/log-${DEV// /}.txt" && break; sleep 5; done
-    xcrun simctl io "$ID" screenshot "$OUT/${DEV// /}-$1.png" >/dev/null 2>&1; echo "$1"
+    ( export SIMCTL_CHILD_MISBAH_SHOT="$2" SIMCTL_CHILD_MISBAH_NOW="$3" SIMCTL_CHILD_MISBAH_CAT="${4:-morning}"; [ -z "${5:-}" ] || export SIMCTL_CHILD_MISBAH_INDEX="$5"
+      xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null )
+    sleep "${WAIT:-5}"; [ -z "${UNTIL:-}" ] || for _ in $(seq "${TRIES:-18}"); do grep -qE "$UNTIL" "$OUT/log-${DEV// /}.txt" && break; sleep 5; done
+    xcrun simctl io "$ID" screenshot "$OUT/${DEV// /}-$1.png" >/dev/null 2>&1; echo "$1 $((SECONDS-T0))s"
     local up; up="$(xcrun simctl spawn "$ID" launchctl list)"; [[ "$up" == *"UIKitApplication:app.kon.misbah["* ]] || echo "error: CRASH $1"
   }
   export SIMCTL_CHILD_MISBAH_NAFIS=1 SIMCTL_CHILD_MISBAH_DEMO=1
   A=2026-12-27T13:20:00Z; I=2026-12-27T17:30:00Z; F=2026-12-27T03:10:00Z; M=2026-12-27T15:10:00Z; D=2026-12-27T10:00:00Z
   # أول ما ينفتح التطبيق: فيديو قصير، عشان نشوف اللون من أول إطار
   if [ -z "${ONLY:-}" ] || [[ "00-launch" =~ ^($ONLY) ]]; then
-    xcrun simctl io "$ID" recordVideo --codec h264 --force "$OUT/00-launch.mp4" >/dev/null 2>&1 & V=$!; sleep 3
+    command xcrun simctl io "$ID" recordVideo --codec h264 --force "$OUT/00-launch.mp4" >/dev/null 2>&1 & V=$!; sleep 3
     for n in "$I" "$F"; do SIMCTL_CHILD_MISBAH_SHOT=today SIMCTL_CHILD_MISBAH_NOW="$n" xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null; sleep 4; done
-    kill -INT $V; wait $V; ls -la "$OUT/00-launch.mp4"
+    kill -INT $V; for _ in $(seq 15); do kill -0 $V 2>/dev/null || break; sleep 1; done; kill -9 $V 2>/dev/null; ls -la "$OUT/00-launch.mp4"
   fi
   WAIT=12 shot 01-today today $A
   shot 00-splash splash $A
@@ -60,13 +63,13 @@ for DEV in "$@"; do
   shot 66-test feature $A test
   shot 67-test-ask test-ask $A
   WAIT=7 shot 68-test-result test-result $A
-  WAIT=15 UNTIL='listen (1:7|gave up)' shot 60-listen listen $A morning 1
+  TRIES=40 WAIT=15 UNTIL='listen (1:7|gave up)' shot 60-listen listen $A morning 1
   # الذكاء فعلًا: صوت قارئ حقيقي، ويلقى الآية ويكشف الآية الناقصة ويصحح الاختبار
   WAIT=8 UNTIL='listen (55:3|gave up)' shot 65-find feature $A find
   WAIT=8 UNTIL='recital recite|gave up' shot 69-slip slip $I morning 562
   WAIT=8 UNTIL='recital test|gave up' shot 69-test-voice test-voice $A
   grep -E "recital|gave up|fed" "$OUT/log-${DEV// /}.txt" | cut -c1-200
-  kill $LOG; xcrun simctl shutdown "$ID"
+  kill $LOG; LIMIT=60 xcrun simctl shutdown "$ID"; echo "end $((SECONDS-T0))s"
   # أول تقرير تعطّل: السبب وأعلى الدوال
   R=$(ls -t ~/Library/Logs/DiagnosticReports/Misbah*.ips 2>/dev/null | tail -1); [ -z "$R" ] || python3 - "$R" <<'PY'
 import json, sys
