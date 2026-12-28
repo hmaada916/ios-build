@@ -73,7 +73,8 @@ struct RootView: View {
         if e["MISBAH_DEMO"] != nil { model.demo() }
         if let t = e["MISBAH_THEME"] { QuranStore.shared.data.theme = t }
         switch s {
-        case "athkar": model.tab = 1
+        case "athkar", "athkar-search", "voice-search": model.tab = 1
+        case "hadith-search", "hadith-read": model.openFeature = .hadith
         case "tasbih": model.tab = 2
         case "quran": model.tab = 3
         case "page", "mark", "ayahsheet", "zoom", "hide", "recite", "listen", "looks", "slip", "fix", "summary", "modes", "coach": QuranStore.shared.data.zoom = 1; model.openMushaf = MushafStart(page: i ?? 592, ayah: nil)

@@ -2,12 +2,13 @@ import XCTest
 
 /// يلمس التطبيق مثل المستخدم: سحب الخرزة، لف خيط اليوم، وختم ورد كامل
 final class TouchTests: XCTestCase {
-    private func launch(_ shot: String, _ cat: String = "morning", index: Int? = nil) -> XCUIApplication {
+    private func launch(_ shot: String, _ cat: String = "morning", index: Int? = nil, en: Bool = false) -> XCUIApplication {
         continueAfterFailure = true
         let a = XCUIApplication()
         a.launchEnvironment = ["MISBAH_SHOT": shot, "MISBAH_CAT": cat, "MISBAH_NOW": "2026-12-27T13:20:00Z", "MISBAH_NAFIS": "1", "MISBAH_FPS": "4"]
         if shot == "live" { a.launchEnvironment["MISBAH_NOW"] = nil }   // العدّاد على الشاشة يمشي بالوقت الحقيقي
         if let index { a.launchEnvironment["MISBAH_INDEX"] = "\(index)" }
+        a.launchArguments = en ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] : ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA"]
         a.launch(); return a
     }
     private func drag(_ e: XCUIElement, _ dx: CGFloat, _ dy: CGFloat) {
@@ -101,9 +102,9 @@ final class TouchTests: XCTestCase {
         // حق مكتبة التطبيقات (dewey) موجود دايم ورا الشاشة، نستثنيه بالاستعلام نفسه
         let f = s.searchFields.matching(NSPredicate(format: "identifier != 'dewey-search-field'")).firstMatch
         guard f.waitForExistence(timeout: 6), f.isHittable else { snap("72-gallery-missing"); XCTFail("معرض الودجت ما فتح"); return }
-        f.tap(); f.typeText("نَظْم"); Thread.sleep(forTimeInterval: 2); snap("72-gallery")
+        f.tap(); f.typeText("Nazm"); Thread.sleep(forTimeInterval: 2); snap("72-gallery")
         var add: XCUIElement?
-        let c = s.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS 'Search'", "ظْم")).allElementsBoundByIndex.last(where: \.isHittable); c?.tap(); Thread.sleep(forTimeInterval: 3)
+        let c = s.descendants(matching: .any).matching(NSPredicate(format: "(label CONTAINS %@ OR label CONTAINS 'Nazm') AND NOT label CONTAINS 'Search'", "ظْم")).allElementsBoundByIndex.last(where: \.isHittable); c?.tap(); Thread.sleep(forTimeInterval: 3)
         // السحبة السريعة تنطّ صفحة أو ثنتين وتوصل لآخر المعرض. الأبطأ منها ترجع مكانها
         for i in 0..<12 {
             snap(String(format: "73-widget-%02d", i)); if i == 1 { add = s.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch }
@@ -139,15 +140,15 @@ final class TouchTests: XCTestCase {
         let w = box.exists ? box : s.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'add widget'")).firstMatch
         if w.exists { let f = w.frame; at(f.midX / s.frame.width, f.midY / s.frame.height).tap() } else { at(0.5, 0.33).tap() }
         Thread.sleep(forTimeInterval: 3); see("94-widgets")
-        let app = { s.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "ظْم")).allElementsBoundByIndex.last(where: \.isHittable) }
+        let app = { s.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS 'Nazm'", "ظْم")).allElementsBoundByIndex.last(where: \.isHittable) }
         for _ in 0..<8 where app() == nil { at(0.5, 0.9).press(forDuration: 0.05, thenDragTo: at(0.5, 0.55)); Thread.sleep(forTimeInterval: 1) }
         guard let g = app() else { see("95-no-app"); return }
         g.tap(); Thread.sleep(forTimeInterval: 7); see("95-gallery-00")
         func shape(_ n: String, _ wide: Bool) -> XCUIElement? { s.buttons.matching(NSPredicate(format: "label ENDSWITH %@", n)).allElementsBoundByIndex.first { $0.isHittable && ($0.frame.width > 120) == wide } }
-        let any = s.buttons.matching(NSPredicate(format: "label CONTAINS %@", "ظْم, ")).allElementsBoundByIndex.first(where: \.isHittable)
+        let any = s.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS 'Nazm, '", "ظْم, ")).allElementsBoundByIndex.first(where: \.isHittable)
         let y = any.map { $0.frame.midY / max(1, s.frame.height) } ?? 0.72
         // صفحة صفحة: يصوّر كل ودجت بالمعرض، ويضيف ثلاث منها على شاشة القفل فعلًا (بترتيب الصفحات)
-        var want = [("التاريخ والصلاة القادمة", true), (", اليوم", false), ("حالة القمر", false)]
+        var want = [("Date and next prayer", true), (", Today", false), ("Moon phase", false)]
         func add() { if let n = want.first, let e = shape(n.0, n.1) { e.tap(); want.removeFirst(); Thread.sleep(forTimeInterval: 1.5); snap("96-added-\(3 - want.count)") } }
         func page(_ from: CGFloat, _ to: CGFloat) { at(from, y).press(forDuration: 0.01, thenDragTo: at(to, y), withVelocity: XCUIGestureVelocity(rawValue: 900), thenHoldForDuration: 0); Thread.sleep(forTimeInterval: 0.9) }
         for i in 1..<24 { add(); page(0.75, 0.3); snap(String(format: "95-gallery-%02d", i)) }
@@ -163,7 +164,7 @@ final class TouchTests: XCTestCase {
     func testSplash() {
         let a = launch("splash"); Thread.sleep(forTimeInterval: 5); snap("70-splash"); a.terminate()
         let s = XCUIApplication(bundleIdentifier: "com.apple.springboard"); XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2)
-        guard let i = s.icons.matching(NSPredicate(format: "label CONTAINS %@", "ظْم")).allElementsBoundByIndex.first(where: \.isHittable) else { snap("71-no-icon"); return }
+        guard let i = s.icons.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS 'Nazm'", "ظْم")).allElementsBoundByIndex.first(where: \.isHittable) else { snap("71-no-icon"); return }
         i.tap(); for n in 0..<8 { snap("71-open-\(n)") }
     }
     /// تنبيهات الأذان: الدعاء يتبدّل بالسحب، والأنواع الثلاثة، ووقت إقامة كل صلاة
@@ -225,5 +226,25 @@ final class TouchTests: XCTestCase {
         XCTAssert(b.waitForExistence(timeout: 20)); b.tap(); XCTAssert(b.isSelected); a.swipeUp(); snap("24-prayer-bottom")
         a.swipeDown(); b.tap()
         let c = launch("settings"); XCTAssert(c.buttons["تم"].waitForExistence(timeout: 20)); c.swipeUp(); c.swipeUp(); snap("25-settings-bottom")
+    }
+    /// رفيق الحفظ من الصفر: يختار ويبدأ، ويطلع له درس اليوم، ويفتح المصحف عليه
+    func testPlan() {
+        let a = launch("feature", "plan"), go = a.buttons["ابدأ الخطة"]; XCTAssert(go.waitForExistence(timeout: 20)); snap("40-plan-new")
+        a.buttons["ابدأ الخطة"].tap(); let b = a.buttons["ابدأ الدرس"]; XCTAssert(b.waitForExistence(timeout: 5)); Thread.sleep(forTimeInterval: 1); snap("41-plan")
+        b.tap(); XCTAssert(has(a, "اقرأه ناظر").waitForExistence(timeout: 8)); Thread.sleep(forTimeInterval: 1.5); snap("42-lesson")
+    }
+    /// ختمة العائلة من الصفر، والزكاة بأرقام، والبحث بالمعنى في الأحاديث
+    func testNewFeatures() {
+        var a = launch("feature", "family"); let s = a.buttons["ابدأ ختمة"]; XCTAssert(s.waitForExistence(timeout: 20)); snap("43-family-new"); s.tap(); Thread.sleep(forTimeInterval: 1.5); snap("44-family-make")
+        a.terminate(); a = launch("feature", "zakat"); XCTAssert(has(a, "اكتب سعر الجرام أول").waitForExistence(timeout: 20)); let f = a.textFields.allElementsBoundByIndex; XCTAssert(f.count >= 2, "\(f.count)")
+        if f.count >= 2 { f[0].tap(); f[0].typeText("450"); Thread.sleep(forTimeInterval: 0.5); snap("45-zakat") }
+        a.terminate(); a = launch("feature", "hadith"); let q = a.searchFields.firstMatch; XCTAssert(q.waitForExistence(timeout: 20)); q.tap(); q.typeText("بر الوالدين"); Thread.sleep(forTimeInterval: 3); snap("46-hadith")
+    }
+    /// الواجهة الإنجليزية: كل التبويبات، وما يبقى فيها زر عربي
+    func testEnglish() {
+        let a = launch("today", en: true); for (i, t) in ["Today", "Adhkar", "Tasbih", "Quran", "Prayer"].enumerated() {
+            let b = a.buttons[t].firstMatch; XCTAssert(b.waitForExistence(timeout: 20), t); if b.isHittable { b.tap() }; Thread.sleep(forTimeInterval: 1.5); snap("5\(i)-en-\(t)")
+            let left = a.buttons.allElementsBoundByIndex.map(\.label).filter { $0.range(of: "[\u{0621}-\u{064A}]", options: .regularExpression) != nil }; if !left.isEmpty { print("MISBAH arabic \(t): \(left.prefix(12))") }
+        }
     }
 }
