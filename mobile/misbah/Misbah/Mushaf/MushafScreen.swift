@@ -27,7 +27,9 @@ struct MushafScreen: View {
     private var low: Bool {
         guard let l = lesson else { return false }
         let p = Mushaf.shared.words(onPage: control.page), w = PlanStore.map.words, a = max(w[l.from], p.lowerBound), z = min(w[l.range.upperBound + 1], p.upperBound)
-        let n = Double(max(1, p.count)); return z > a && max(0, Double(z - p.lowerBound) / n - 0.72) > max(0, 0.28 - Double(a - p.lowerBound) / n)
+        let n = Double(max(1, p.count)), end = Double(z - p.lowerBound) / n, top = Double(a - p.lowerBound) / n
+        let under: Double = max(0, end - 0.72), over: Double = max(0, 0.28 - top)
+        return z > a && under > over
     }
     private var accent: Color { theme.dark ? model.stone.tint : Color(uiColor: theme.line) }
 
