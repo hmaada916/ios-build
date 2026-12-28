@@ -101,7 +101,7 @@ final class PlanStore: ObservableObject {
     }
     static func title(_ l: Lesson) -> String {
         let m = Mushaf.shared, a = m.place(l.from), z = m.place(l.range.upperBound), n = m.title(a.surah)
-        return a.ayah == z.ayah ? tr("\(n)، الآية \(a.ayah)") : (a.ayah == 1 && z.ayah == m.surahs[a.surah - 1].c ? tr("سورة \(n) كاملة") : tr("\(n) \(a.ayah)–\(z.ayah)"))
+        return a.ayah == z.ayah ? tr("\(n)، الآية \(a.ayah)") : (a.ayah == 1 && z.ayah == m.surahs[a.surah - 1].c ? tr("سورة \(n) كاملة") : "\(n) \(Fmt.range(a.ayah, z.ayah))")
     }
     static func words(_ l: Lesson) -> Int { map.weight(l.range) }
 

@@ -74,7 +74,8 @@ final class StrandScene: GemScene {
     private func point(_ d: CGFloat, _ s: CGSize) -> CGPoint {
         if layout == .vertical {
             let c = s.width * 0.33
-            return CGPoint(x: c + sin(d / 300 + 0.35) * s.width * 0.085 + sway.x * exp(-pow(d / 250, 2)), y: s.height * 0.47 + d)
+            let x = c + sin(d / 300 + 0.35) * s.width * 0.085
+            return CGPoint(x: (Lang.en ? s.width - x : x) + sway.x * exp(-pow(d / 250, 2)), y: s.height * 0.47 + d)
         }
         let k = d / half(s)
         return CGPoint(x: s.width / 2 + d, y: s.height * 0.62 - k * k * 34 + sway.x * 0.3 * exp(-k * k * 5))

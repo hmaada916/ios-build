@@ -105,7 +105,7 @@ let left = m.today[shown].timeIntervalSince(m.now)
                 .animation(.easeOut(duration: 0.18), value: shown)
                 .allowsHitTesting(false)
                 HStack(spacing: 6) {
-                    Text(verbatim: "\(Fmt.weekday(m.now, model.prefs.place.timeZone))، \(Fmt.hijri(m.now, model.prefs.place.timeZone))")
+                    Text(verbatim: "\(Fmt.weekday(m.now, model.prefs.place.timeZone))\(Lang.en ? "," : "،") \(Fmt.hijri(m.now, model.prefs.place.timeZone))")
                     Text("·")
                     Text(model.prefs.place.title)
                 }
@@ -183,7 +183,7 @@ let left = m.today[shown].timeIntervalSince(m.now)
             HStack(spacing: 16) {
                 ZStack {
                     Circle().stroke(.white.opacity(0.1), lineWidth: 5)
-                    Circle().trim(from: 0, to: max(0.004, CGFloat(quran.data.khatma?.page ?? p) / 604)).stroke(model.stone.tint, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+                    Circle().trim(from: 0, to: max(0.004, CGFloat(quran.data.khatma?.page ?? p) / 604)).stroke(model.stone.tint, style: StrokeStyle(lineWidth: 5, lineCap: .round)).ring()
                     Image(systemName: "book.fill").foregroundStyle(model.stone.tint)
                 }
                 .frame(width: 54, height: 54)

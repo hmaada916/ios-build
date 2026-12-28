@@ -13,7 +13,7 @@ final class Hadith: @unchecked Sendable {
         var o: [Ref] = [], s: [[Int]] = []; for (b, x) in books.enumerated() { s.append([]); for (c, y) in x.ch.enumerated() { s[b].append(o.count); for i in y.i.indices { o.append(Ref(book: b, chapter: c, item: i, at: o.count)) } } }; all = o; start = s
     }
     func text(_ r: Ref) -> String { books[r.book].ch[r.chapter].i[r.item] }
-    func source(_ r: Ref) -> String { let b = books[r.book]; return b.num ? "\(b.n) · \(r.item + 1)" : "\(b.n) · \(b.ch[r.chapter].n)" }
+    func source(_ r: Ref) -> String { let b = books[r.book]; return b.num ? "\(tr(data: b.n)) · \(r.item + 1)" : "\(tr(data: b.n)) · \(tr(data: b.ch[r.chapter].n))" }
     func chapter(_ b: Int, _ c: Int) -> [Ref] { let s = start[b][c]; return Array(all[s..<s + books[b].ch[c].i.count]) }
     /// معرّف ثابت للمحفوظ، ما يتغيّر لو زدنا كتب
     func key(_ r: Ref) -> String { "\(books[r.book].id):\(r.chapter):\(r.item)" }
@@ -67,7 +67,7 @@ final class Sense: @unchecked Sendable {
     }
     static func latin(_ q: String) -> Bool { q.unicodeScalars.contains { $0.isASCII && $0.properties.isAlphabetic } }
 
-    private func rank(_ q: String, _ r: Range<Int>, limit: Int) -> [Int] {
+    private func rank(_ q: String, _ r: Range<Int>, limit: Int, near: Float = 0.62) -> [Int] {
         let k = terms(q).compactMap { ids[$0] }; guard dim > 0, !k.isEmpty else { return [] }
         var v = [Float](repeating: 0, count: dim)
         for i in k { var n: Float = 0; for j in 0..<dim { let x = Float(words[i * dim + j]); n += x * x }; let s = idf[i] / max(1, n.squareRoot()); for j in 0..<dim { v[j] += Float(words[i * dim + j]) * s } }
@@ -82,7 +82,7 @@ final class Sense: @unchecked Sendable {
             }
         }
         let top = max(1e-6, lex.max() ?? 0), score = r.indices.map { $0 - r.lowerBound }.map { 0.6 * cos[$0] + 0.4 * lex[$0] / top }
-        let best = score.indices.sorted { score[$0] == score[$1] ? $0 < $1 : score[$0] > score[$1] }, floor = max(0.4, (score[best[0]]) * 0.62)
+        let best = score.indices.sorted { score[$0] == score[$1] ? $0 < $1 : score[$0] > score[$1] }, floor = max(0.38, score[best[0]] * near)
         var out: [Int] = []
         for o in best.prefix(limit * 6) where score[o] >= floor && out.count < limit {
             let i = r.lowerBound + o
@@ -103,6 +103,6 @@ final class Sense: @unchecked Sendable {
     }
     func hadith(_ q: String, except: Set<Int> = [], limit: Int = 20) -> [Hadith.Ref] {
         let h = Hadith.shared.all; guard h.count == count - items else { return [] }
-        return rank(q, items..<count, limit: limit + 4).map { h[$0 - items] }.filter { !except.contains($0.at) }.prefix(limit).map { $0 }
+        return rank(q, items..<count, limit: limit + 4, near: 0.54).map { h[$0 - items] }.filter { !except.contains($0.at) }.prefix(limit).map { $0 }
     }
 }

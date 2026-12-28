@@ -14,7 +14,7 @@ struct HadithView: View {
     var body: some View {
         List {
             if !q.trimmingCharacters(in: .whitespaces).isEmpty { FoundHadith(q: q) { open = $0 } } else {
-                if let r = today { Section { Button { open = Reading(list: h.chapter(r.book, r.chapter), at: r.item) } label: { VStack(alignment: .leading, spacing: 10) { Text(tr("حديث اليوم")).font(.subheadline.weight(.medium)).foregroundStyle(.tint); Text(h.text(r)).font(.dhikr(21)).lineSpacing(8).lineLimit(6).foregroundStyle(.white).arabic(); Text(tr(data: h.books[r.book].n)).font(.footnote).foregroundStyle(.secondary) }.padding(.vertical, 6) } }.row() }
+                if let r = today { Section { Button { open = Reading(list: h.chapter(r.book, r.chapter), at: r.item) } label: { VStack(alignment: .leading, spacing: 10) { Text(tr("حديث اليوم")).font(.subheadline.weight(.medium)).foregroundStyle(.tint); Text(h.text(r)).font(.dhikr(21)).lineSpacing(8).lineLimit(6).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).arabic(); Text(tr(data: h.books[r.book].n)).font(.footnote).foregroundStyle(Color.secondary) }.padding(.vertical, 6) } }.row() }
                 Section {
                     ForEach(Array(h.books.enumerated()), id: \.element.id) { b, x in
                         NavigationLink { HadithBookView(book: b) { open = $0 } } label: {
@@ -41,7 +41,7 @@ struct HadithRow: View {
     let r: Hadith.Ref, go: () -> Void
     var body: some View {
         Button(action: go) {
-            VStack(alignment: .leading, spacing: 6) { Text(Hadith.shared.text(r)).font(.dhikr(18)).lineSpacing(6).lineLimit(3).foregroundStyle(.white).arabic(); Text(Hadith.shared.source(r)).font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 6) { Text(Hadith.shared.text(r)).font(.dhikr(18)).lineSpacing(6).lineLimit(3).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).arabic(); Text(Hadith.shared.source(r)).font(.caption).foregroundStyle(Color.secondary) }.padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }
     }
 }

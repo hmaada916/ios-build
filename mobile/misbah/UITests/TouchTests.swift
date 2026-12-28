@@ -2,10 +2,11 @@ import XCTest
 
 /// يلمس التطبيق مثل المستخدم: سحب الخرزة، لف خيط اليوم، وختم ورد كامل
 final class TouchTests: XCTestCase {
-    private func launch(_ shot: String, _ cat: String = "morning", index: Int? = nil, en: Bool = false) -> XCUIApplication {
+    private func launch(_ shot: String, _ cat: String = "morning", index: Int? = nil, en: Bool = false, fresh: Bool = false) -> XCUIApplication {
         continueAfterFailure = true
         let a = XCUIApplication()
         a.launchEnvironment = ["MISBAH_SHOT": shot, "MISBAH_CAT": cat, "MISBAH_NOW": "2026-12-27T13:20:00Z", "MISBAH_NAFIS": "1", "MISBAH_FPS": "4"]
+        if fresh { a.launchEnvironment["MISBAH_FRESH"] = "1" }          // اللقطات قبله تركت خطة وختمة تجريبية
         if shot == "live" { a.launchEnvironment["MISBAH_NOW"] = nil }   // العدّاد على الشاشة يمشي بالوقت الحقيقي
         if let index { a.launchEnvironment["MISBAH_INDEX"] = "\(index)" }
         a.launchArguments = en ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] : ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA"]
@@ -229,13 +230,13 @@ final class TouchTests: XCTestCase {
     }
     /// رفيق الحفظ من الصفر: يختار ويبدأ، ويطلع له درس اليوم، ويفتح المصحف عليه
     func testPlan() {
-        let a = launch("feature", "plan"), go = a.buttons["ابدأ الخطة"]; XCTAssert(go.waitForExistence(timeout: 20)); snap("40-plan-new")
+        let a = launch("feature", "plan", fresh: true), go = a.buttons["ابدأ الخطة"]; XCTAssert(go.waitForExistence(timeout: 20)); snap("40-plan-new")
         a.buttons["ابدأ الخطة"].tap(); let b = a.buttons["ابدأ الدرس"]; XCTAssert(b.waitForExistence(timeout: 5)); Thread.sleep(forTimeInterval: 1); snap("41-plan")
         b.tap(); XCTAssert(has(a, "اقرأه ناظر").waitForExistence(timeout: 8)); Thread.sleep(forTimeInterval: 1.5); snap("42-lesson")
     }
     /// ختمة العائلة من الصفر، والزكاة بأرقام، والبحث بالمعنى في الأحاديث
     func testNewFeatures() {
-        var a = launch("feature", "family"); let s = a.buttons["ابدأ ختمة"]; XCTAssert(s.waitForExistence(timeout: 20)); snap("43-family-new"); s.tap(); Thread.sleep(forTimeInterval: 1.5); snap("44-family-make")
+        var a = launch("feature", "family", fresh: true); let s = a.buttons["ابدأ ختمة"]; XCTAssert(s.waitForExistence(timeout: 20)); snap("43-family-new"); s.tap(); Thread.sleep(forTimeInterval: 1.5); snap("44-family-make")
         a.terminate(); a = launch("feature", "zakat"); XCTAssert(has(a, "اكتب سعر الجرام أول").waitForExistence(timeout: 20)); let f = a.textFields.allElementsBoundByIndex; XCTAssert(f.count >= 2, "\(f.count)")
         if f.count >= 2 { f[0].tap(); f[0].typeText("450"); Thread.sleep(forTimeInterval: 0.5); snap("45-zakat") }
         a.terminate(); a = launch("feature", "hadith"); let q = a.searchFields.firstMatch; XCTAssert(q.waitForExistence(timeout: 20)); q.tap(); q.typeText("بر الوالدين"); Thread.sleep(forTimeInterval: 3); snap("46-hadith")

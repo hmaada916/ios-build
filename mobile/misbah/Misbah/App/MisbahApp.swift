@@ -70,6 +70,7 @@ struct RootView: View {
         guard let s = e["MISBAH_SHOT"] else { return }
         let i = e["MISBAH_INDEX"].flatMap(Int.init)
         DispatchQueue.main.async { DispatchQueue.main.async { NSLog("MISBAH ready \(s) %.2f", Self.age) } }     // التصوير ينتظر هذا السطر
+        if e["MISBAH_FRESH"] != nil { PlanStore.shared.data = .init(); FamilyStore.shared.data = .init() }
         if e["MISBAH_DEMO"] != nil { model.demo() }
         if let t = e["MISBAH_THEME"] { QuranStore.shared.data.theme = t }
         switch s {

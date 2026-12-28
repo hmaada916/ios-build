@@ -43,7 +43,7 @@ struct PrayerPage: View {
             if let m = store.moment {
                 ZStack {
                     Circle().stroke(.white.opacity(0.12), lineWidth: 2).frame(width: r * 2, height: r * 2)
-                    Circle().trim(from: 0, to: m.progress).stroke(m.next.stone.tint, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90)).frame(width: r * 2, height: r * 2)
+                    Circle().trim(from: 0, to: CGFloat((Double(m.current.rawValue) + m.progress) / 5)).stroke(m.next.stone.tint, style: StrokeStyle(lineWidth: 3, lineCap: .round)).ring().frame(width: r * 2, height: r * 2)
                     ForEach(Salah.allCases) { s in
                         let a = Double(s.rawValue) / 5 * 2 * .pi - .pi / 2, on = store.today.prayers.contains(s.rawValue)
                         Button { store.pray(s) } label: { Gem(stone: s.stone, lit: on, size: side * (s == m.next ? 0.24 : 0.19)).frame(width: side * 0.26, height: side * 0.26).contentShape(Circle()) }
@@ -85,10 +85,12 @@ struct BeadsPage: View {
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(line.text).font(.dhikr(line.text.count > 26 ? 15 : 20)).arabic().lineLimit(3).minimumScaleFactor(0.7)
+                            Spacer(minLength: 0)
                             Text(verbatim: "\(round)").font(.system(size: w * 0.33, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(round == line.target ? store.stone.tint : .white)
-                            Text(tr("من \(line.target)")).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                            Spacer(minLength: 0)
+                            Text(tr("من \(line.target)")).font(.footnote.weight(.medium)).foregroundStyle(.secondary).frame(height: 34).padding(.leading, 42)      // جنب زر الأذكار
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                         Strand(pos: pos, stone: store.stone, size: w * 0.3).frame(width: w * 0.42)
                     }
                     .frame(width: w, height: g.size.height).contentShape(Rectangle())
@@ -129,7 +131,7 @@ struct Strand: View, Animatable {
             }
             .frame(width: g.size.width, height: g.size.height)
         }
-        .clipped().accessibilityHidden(true)
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.24), .init(color: .black, location: 0.76), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)).accessibilityHidden(true)
     }
 }
 /// ضم الأصبعين مرتين (watchOS 11 وفوق، Series 9 وفوق)
@@ -185,7 +187,7 @@ struct WirdReader: View {
                     Button(action: tap) {
                         HStack(spacing: 10) { Gem(stone: store.stone, size: 24); Text(verbatim: "\(left)").font(.system(.title3, design: .rounded).weight(.semibold)).monospacedDigit() }.frame(maxWidth: .infinity)
                     }
-                    .modifier(Pinch()).accessibilityLabel(tr("باقي \(left)"))
+                    .modifier(Pinch()).accessibilityLabel(tr("باقي \(left)")).padding(.top, 14).background(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.3)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
                 }
             }
         }

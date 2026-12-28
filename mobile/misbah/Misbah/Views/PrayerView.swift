@@ -21,7 +21,7 @@ struct PrayerView: View {
                     } header: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(model.prefs.place.title).font(.title2.bold()).foregroundStyle(.white)
-                            Text(verbatim: "\(Fmt.weekday(m.now, tz))، \(Fmt.hijri(m.now, tz))").font(.subheadline).foregroundStyle(.secondary)
+                            Text(verbatim: "\(Fmt.weekday(m.now, tz))\(Lang.en ? "," : "،") \(Fmt.hijri(m.now, tz))").font(.subheadline).foregroundStyle(.secondary)
                         }
                         .textCase(nil).padding(.bottom, 10)
                     } footer: { Text(tr("اضغط الحجر إذا صلّيت، ينوّر. الحساب: \(model.prefs.method.resolved(model.prefs.place.country).name).")) }

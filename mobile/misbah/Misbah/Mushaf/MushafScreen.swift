@@ -23,6 +23,12 @@ struct MushafScreen: View {
     private var theme: MushafTheme { store.theme }
     /// درس الحفظ اللي انفتح المصحف عشانه
     private var lesson: Lesson? { plan.lesson(start.lesson) }
+    /// وين البطاقة: تحت، إلا إذا كانت بتغطي آيات الدرس، فتطلع فوق
+    private var low: Bool {
+        guard let l = lesson else { return false }
+        let p = Mushaf.shared.words(onPage: control.page), w = PlanStore.map.words, a = max(w[l.from], p.lowerBound), z = min(w[l.range.upperBound + 1], p.upperBound)
+        let n = Double(max(1, p.count)); return z > a && max(0, Double(z - p.lowerBound) / n - 0.72) > max(0, 0.28 - Double(a - p.lowerBound) / n)
+    }
     private var accent: Color { theme.dark ? model.stone.tint : Color(uiColor: theme.line) }
 
     var body: some View {
@@ -31,7 +37,7 @@ struct MushafScreen: View {
                 Color(uiColor: theme.bg).ignoresSafeArea()
                 MushafPager(control: control, tint: UIColor(accent)).environment(\.layoutDirection, .leftToRight).ignoresSafeArea()   // الترتيب من عندنا، بدون قلب ثاني من النظام
                 EdgeGlow(tint: listener.stuck != nil ? Stone.agate.tint : (listener.cheer ? Stone.turquoise.tint : nil))
-                if control.chrome || listener.stuck != nil { dock.padding(.horizontal, 14).padding(.bottom, 10).transition(.move(edge: .bottom).combined(with: .opacity)) }
+                if control.chrome || listener.stuck != nil { dock.padding(.horizontal, 14).padding(.vertical, 10).frame(maxHeight: .infinity, alignment: low ? .top : .bottom).transition(.move(edge: low ? .top : .bottom).combined(with: .opacity)) }
                 if coach {
                     Color.black.opacity(0.5).ignoresSafeArea().transition(.opacity).onTapGesture {}
                     CoachCards { withAnimation(.easeOut(duration: 0.25)) { coach = false }; hifz.data.coach = true }.padding(.horizontal, 16).padding(.bottom, 24).transition(.move(edge: .bottom).combined(with: .opacity))
@@ -39,7 +45,7 @@ struct MushafScreen: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { bars }
-            .toolbar(control.chrome && !coach ? .visible : .hidden, for: .navigationBar, .bottomBar)
+            .toolbar(control.chrome && !coach && lesson == nil ? .visible : .hidden, for: .navigationBar, .bottomBar)
             .solidBars(Color(uiColor: theme.bg))
         }
         .tint(accent)
@@ -130,7 +136,7 @@ struct MushafScreen: View {
     private var dock: some View {
         VStack(spacing: 10) {
             if reciter.ayah != nil { player } else if let s = listener.stuck { HaltCard(spot: s, ink: Color(uiColor: theme.ink)).transition(.move(edge: .bottom).combined(with: .opacity)) } else if listener.active { hearing }
-            if let l = lesson { LessonBar(lesson: l, ink: Color(uiColor: theme.ink), step: study) { good in plan.self_(l, good: good); store.hide = .none } }
+            if let l = lesson { LessonBar(lesson: l, ink: Color(uiColor: theme.ink), close: { dismiss() }, step: study) { good in plan.self_(l, good: good); store.hide = .none } }
             if lesson == nil || listener.stuck != nil { GemMic(mode: hifz.data.mode, active: busy, beat: (listener.word ?? reciter.word) ?? 0, ink: Color(uiColor: theme.ink), alarm: listener.stuck != nil, tap: voice, pick: { hifz.data.mode = $0 }).zIndex(2) }
             if control.chrome, lesson == nil { JuzStrand(page: control.page, stone: model.stone, ink: Color(uiColor: theme.ink)) { control.go($0, animated: false) } }
         }

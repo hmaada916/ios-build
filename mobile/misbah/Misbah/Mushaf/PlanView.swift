@@ -244,7 +244,7 @@ struct PlanMaker: View {
 /// شريط الدرس: ثلاث أحجار، كل حجر خطوة
 struct LessonBar: View {
     enum Step { case hear, read, recite }
-    let lesson: Lesson, ink: Color
+    let lesson: Lesson, ink: Color, close: () -> Void
     let step: (Step) -> Void
     let judge: (Bool) -> Void                 // بدون مايك: يحكم على نفسه
     @ObservedObject private var reciter = Reciter.shared
@@ -261,6 +261,7 @@ struct LessonBar: View {
                     if !fresh { Button { judge(false) } label: { Text(tr("تلخبطت")) }.quietButton() }
                     Button { judge(true) } label: { Label(fresh ? tr("حفظته") : tr("ثابت"), systemImage: "checkmark") }.quietButton()
                 }
+                Button(action: close) { Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(ink.opacity(0.7)).frame(width: 34, height: 34).background(ink.opacity(0.1), in: Circle()).contentShape(Circle()) }.buttonStyle(Press()).accessibilityLabel(tr("إغلاق المصحف"))
             }
             .font(.subheadline.weight(.medium))
             HStack(spacing: 0) {

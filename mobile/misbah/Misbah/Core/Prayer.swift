@@ -215,5 +215,7 @@ enum Fmt {
     static func months(_ n: Int) -> String { count(n, "شهر", "شهرين", "أشهر", "شهر", ("month", "months")) }
     static func ajza(_ n: Int) -> String { count(n, "جزء واحد", "جزأين", "أجزاء", "جزءًا", ("juz", "juz")) }
     static func hadiths(_ n: Int) -> String { count(n, "حديث واحد", "حديثين", "أحاديث", "حديث", ("hadith", "hadiths")) }
+    /// «22–24» تنقرا بنفس الترتيب جنب أي كلمة عربية
+    static func range(_ a: Int, _ b: Int) -> String { "\u{2066}\(a)–\(b)\u{2069}" }
     static func money(_ v: Double) -> String { v.formatted(.number.locale(Locale(identifier: "en_US")).precision(.fractionLength(v == v.rounded() ? 0 : 2))) }
 }

@@ -22,7 +22,7 @@ struct OwnView: View {
                 Section {
                     ForEach(model.prefs.own) { d in
                         Button { edit = d } label: {
-                            VStack(alignment: .leading, spacing: 6) { Text(d.text).font(.dhikr(22)).arabic().foregroundStyle(.white).lineLimit(3).lineSpacing(6); Text(Fmt.times(d.count)).font(.footnote).foregroundStyle(.secondary) }.padding(.vertical, 4)
+                            VStack(alignment: .leading, spacing: 6) { Text(d.text).font(.dhikr(22)).foregroundStyle(.white).lineLimit(3).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading).arabic(); Text(Fmt.times(d.count)).font(.footnote).foregroundStyle(.secondary) }.padding(.vertical, 4)
                         }
                     }
                     .onDelete { model.prefs.own.remove(atOffsets: $0) }.onMove { model.prefs.own.move(fromOffsets: $0, toOffset: $1) }

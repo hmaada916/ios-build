@@ -9,7 +9,7 @@ enum Report {
     static func passage(_ r: Recital) -> String {
         let m = Mushaf.shared, w = r.words.sorted(); guard let a = w.first.map(m.ayah), let z = w.last.map(m.ayah) else { return "" }
         let p = m.place(a), q = m.place(z)
-        return p.surah == q.surah ? (p.ayah == q.ayah ? "\(m.title(p.surah)) \(p.ayah)" : "\(m.title(p.surah)) \(p.ayah)–\(q.ayah)") : "\(m.title(p.surah)) \(p.ayah) – \(m.title(q.surah)) \(q.ayah)"
+        return p.surah == q.surah ? (p.ayah == q.ayah ? "\(m.title(p.surah)) \(p.ayah)" : "\(m.title(p.surah)) \(Fmt.range(p.ayah, q.ayah))") : "\(m.title(p.surah)) \(p.ayah) – \(m.title(q.surah)) \(q.ayah)"
     }
     /// أكثر الكلمات تكرارًا بالغلط
     @MainActor static func worst(_ n: Int) -> [Hifz.Slip] { Array(Hifz.shared.data.slips.filter { $0.hit.kind != .tajweed }.sorted { ($0.count, $0.at) > ($1.count, $1.at) }.prefix(n)) }
@@ -66,7 +66,7 @@ enum Report {
             title(tr("جلسات التسميع"))
             if takes.isEmpty { line([(tr("ما فيه تسميع هذا الأسبوع"), 6, 480)], shade: false) } else { line([(tr("اليوم"), 6, 130), (tr("الموضع"), 140, 170), (Lang.en ? "Words" : "كلمات", 315, 60), (tr("أخطاء"), 380, 55), (tr("إتقان"), 440, 55)], bold: true, shade: false) }
             for (i, k) in takes.enumerated() {
-                let a = m.place(k.from), z = m.place(k.to), at = a.surah == z.surah ? "\(m.title(a.surah)) \(a.ayah)–\(z.ayah)" : "\(m.title(a.surah)) \(a.ayah) – \(m.title(z.surah)) \(z.ayah)"
+                let a = m.place(k.from), z = m.place(k.to), at = a.surah == z.surah ? "\(m.title(a.surah)) \(Fmt.range(a.ayah, z.ayah))" : "\(m.title(a.surah)) \(a.ayah) – \(m.title(z.surah)) \(z.ayah)"
                 line([("\(Fmt.weekday(k.at, .current)) \(Fmt.dayMonth(k.at))", 6, 130), (at, 140, 172), ("\(k.words)", 315, 60), ("\(k.slips)", 380, 55), (percent(k.words == 0 ? 0 : max(0, 1 - Double(k.slips) / Double(k.words))), 440, 55)], shade: i % 2 == 0)
             }
             if !slips.isEmpty {
@@ -165,8 +165,8 @@ struct WeekReport: View {
                     Button { move(-1) } label: { Image(systemName: "chevron.forward") }.quietButton().disabled(back == 0).accessibilityLabel(tr("الأسبوع التالي"))
                 }
                 ScoreRing(score: w.score).id(back).frame(height: 180).padding(.vertical, -12)
-                HStack(spacing: 10) { stat("\(w.words)", tr("كلمة"), w.words - o.words); stat(Report.percent(w.score), tr("إتقان"), Int((w.score - (o.words == 0 ? w.score : o.score)) * 100)) }
-                HStack(spacing: 10) { stat("\(w.ayahs)", tr("آية جديدة"), w.ayahs - o.ayahs); stat("\(w.pages)", tr("صفحة مراجعة"), w.pages - o.pages); stat("\(w.seconds / 60)", tr("دقيقة"), (w.seconds - o.seconds) / 60) }
+                HStack(spacing: 10) { stat("\(w.words)", tr("كلمة"), w.words - o.words); stat(Report.percent(w.score), tr("إتقان"), Int((w.score - (o.words == 0 ? w.score : o.score)) * 100)) }.fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) { stat("\(w.ayahs)", tr("آية جديدة"), w.ayahs - o.ayahs); stat("\(w.pages)", tr("صفحة مراجعة"), w.pages - o.pages); stat("\(w.seconds / 60)", tr("دقيقة"), (w.seconds - o.seconds) / 60) }.fixedSize(horizontal: false, vertical: true)
                 WeekBeads(days: w.days, size: 42).padding(16).panel()
                 if !fresh.isEmpty { list(tr("حفظ جديد")) { ForEach(fresh, id: \.self) { t in HStack(spacing: 12) { GemIcon(stone: .turquoise, lit: true, size: 34).frame(width: 26, height: 26); Text(t).font(.body.weight(.medium)) } } } }
                 if !slips.isEmpty { list(tr("كلمات تحتاج تثبيت")) { ForEach(slips) { SlipRow(word: $0.word, hit: $0.hit, count: $0.count) } } }
@@ -187,7 +187,7 @@ struct WeekReport: View {
             Text(verbatim: v).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6); Text(t).font(.footnote).foregroundStyle(.secondary)
             if d != 0 { HStack(spacing: 2) { Image(systemName: d > 0 ? "arrow.up" : "arrow.down"); Text(verbatim: "\(abs(d))") }.font(.caption2.weight(.semibold)).foregroundStyle(d > 0 ? AnyShapeStyle(Stone.turquoise.tint) : AnyShapeStyle(.secondary)).accessibilityLabel(Text(d > 0 ? tr("زيادة \(d) عن الأسبوع اللي قبله") : tr("نقص \(-d) عن الأسبوع اللي قبله"))) }
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 14).panel(20).accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, maxHeight: .infinity).padding(.vertical, 14).panel(20).accessibilityElement(children: .combine)
     }
     private func list<C: View>(_ t: String, @ViewBuilder _ c: () -> C) -> some View { VStack(alignment: .leading, spacing: 14) { Text(t).font(.headline); c() }.padding(18).frame(maxWidth: .infinity, alignment: .leading).panel() }
 }

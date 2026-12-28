@@ -166,8 +166,9 @@ struct RamadanClock: View {
                             else { Text(verbatim: Fmt.span(max(0, z.timeIntervalSince(at)))).font(.system(size: 46, weight: .semibold, design: .rounded)).monospacedDigit() }
                             Text(tr("\(day) رمضان \(String(year))")).font(.headline).padding(.top, 2)
                         }
-                        .position(x: o.x, y: o.y - r * 0.34)
+                        .spoken().position(x: o.x, y: o.y - r * 0.34)
                     }
+                    .environment(\.layoutDirection, .leftToRight)      // النظام يقلب position بالعربي، والقوس محسوب بمكانه الحقيقي
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 6).onChanged { v in
                         let x = atan2(o.y - v.location.y, v.location.x - o.x), t = Lang.en ? 1 - x / .pi : x / .pi, n = min(1, max(0, v.location.y > o.y ? ((v.location.x < o.x) == Lang.en ? 0 : 1) : t))

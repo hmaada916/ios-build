@@ -43,6 +43,8 @@ func tr(data s: String) -> String { Lang.en ? Lang.bundle.localizedString(forKey
 extension View {
     /// لغة واتجاه الشاشة. أي شاشة تنفتح فوق غيرها تحتاجها من جديد
     func spoken() -> some View { environment(\.layoutDirection, Lang.direction).environment(\.locale, Lang.locale) }
+    /// دايرة تقدّم مرسومة بـ trim: تبدأ من فوق وتمشي مع اتجاه اللغة
+    func ring() -> some View { rotationEffect(.degrees(-90)).scaleEffect(x: Lang.en ? 1 : -1, y: 1).environment(\.layoutDirection, .leftToRight) }
     /// القرآن والأذكار والأحاديث: عربية ومن اليمين مهما كانت لغة الواجهة
     func arabic() -> some View { environment(\.layoutDirection, .rightToLeft) }
 }

@@ -6,7 +6,7 @@
 مستقبل=قدر استخاره توكل
 محتار حيره قرار متردد=استخاره امر خير
 اختبار امتحان اختبارات صعوبه معامله مقابله=سهل صعب امر
-انام نايم نعسان ارق سهران=نوم فراش ليل
+انام نايم نعسان ارق سهران=نوم فزع قلق فراش
 كابوس كوابيس حلم احلام=رويا نوم
 ديون مديون قرض سلف اقساط=دين قضاء
 فلوس راتب مصاري دراهم غني=مال رزق
@@ -53,7 +53,7 @@
 anxiety worried worry stress stressed=هم حزن كرب
 sad sadness depressed depression grief=حزن هم
 fear afraid scared=خوف فزع
-sleep insomnia sleeping=نوم فراش
+sleep insomnia sleeping=نوم فزع قلق فراش
 nightmare dream dreams=رويا نوم
 exam test difficult difficulty hard=سهل صعب
 debt loan debts=دين قضاء

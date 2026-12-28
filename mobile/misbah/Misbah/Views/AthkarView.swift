@@ -73,7 +73,7 @@ struct AthkarView: View {
     @ViewBuilder private func close(_ p: Sense.Place) -> some View {
         if let c = lib.category(p.cat) {
             Button { model.openAt = p.item; model.openCategory = c } label: {
-                VStack(alignment: .leading, spacing: 5) { Text(lib.copyText(c.i[p.item])).font(.dhikr(19)).lineSpacing(6).lineLimit(2).foregroundStyle(.white).arabic(); Text(tr(data: c.n)).font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 3).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: 5) { Text(lib.copyText(c.i[p.item])).font(.dhikr(19)).lineSpacing(6).lineLimit(2).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).arabic(); Text(tr(data: c.n)).font(.caption).foregroundStyle(Color.secondary) }.padding(.vertical, 3).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
         }
     }

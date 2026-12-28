@@ -260,7 +260,7 @@ struct SyncView: View {
         Button { if m == .folder, sync.folder == nil { pick = .folder } else { sync.set(m) } } label: {
             HStack(spacing: 14) {
                 GemIcon(stone: m == .off ? .moon : (m == .folder ? .lapis : .turquoise), lit: sync.mode == m, size: sync.mode == m ? 46 : 30).frame(width: 36, height: 36)
-                VStack(alignment: .leading, spacing: 1) { Text(t).foregroundStyle(.white); Text(s).font(.footnote).foregroundStyle(.secondary) }; Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 1) { Text(t).foregroundStyle(.white); Text(s).font(.footnote).foregroundStyle(Color.secondary) }; Spacer(minLength: 0)
                 if sync.mode == m { Image(systemName: "checkmark").foregroundStyle(.tint) }
             }
         }

@@ -10,6 +10,7 @@ for T in "$@"; do
   LIMIT=240 xcrun simctl install "$ID" "$APP"; xcrun simctl privacy "$ID" grant location $B; N="${DEV// /}"
   command xcrun simctl spawn "$ID" log stream --predicate 'process == "NazmWatch" AND eventMessage CONTAINS "MISBAH"' > "$OUT/log-$N.txt" 2>&1 & LOG=$!
   shot() { # لغة شاشة
+    [ -z "${WONLY:-}" ] || [[ "$1-$2" =~ ^($WONLY)$ ]] || return 0
     ( export SIMCTL_CHILD_MISBAH_SHOT="$2" SIMCTL_CHILD_MISBAH_NOW=2026-12-27T13:20:00Z
       if [ "$1" = en ]; then set -- "$1" "$2" "(en)" en_US; else set -- "$1" "$2" "(ar)" ar_SA; fi
       xcrun simctl launch --terminate-running-process "$ID" $B -AppleLanguages "$3" -AppleLocale "$4" >/dev/null )
