@@ -3,7 +3,7 @@ import SwiftUI
 /// لغة الواجهة: تمشي مع لغة الجهاز، أو اللي تختارها من الإعدادات.
 /// النص العربي بالكود هو المفتاح نفسه، وترجمته في Strings/en.lproj (يولّدها Tools/strings.py). القرآن والأذكار والأحاديث تبقى عربية دايمًا
 enum Lang: String, CaseIterable, Identifiable {
-    case ar, en
+    case ar, eng = "en"        // en نفسه سؤال: هل الواجهة إنجليزية؟
     var id: String { rawValue }
     var name: String { self == .ar ? "العربية" : "English" }
 
@@ -17,9 +17,9 @@ enum Lang: String, CaseIterable, Identifiable {
             now = newValue ?? device; cached = nil
         }
     }
-    private static var device: Lang { Locale.preferredLanguages.first.map { $0.hasPrefix("ar") } == true ? .ar : .en }
-    private(set) static var now: Lang = chosen ?? (Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? .en : .ar)
-    static var en: Bool { now == .en }
+    private static var device: Lang { Locale.preferredLanguages.first.map { $0.hasPrefix("ar") } == true ? .ar : .eng }
+    private(set) static var now: Lang = chosen ?? (Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? .eng : .ar)
+    static var en: Bool { now == .eng }
     static var direction: LayoutDirection { en ? .leftToRight : .rightToLeft }
     static var locale: Locale { Locale(identifier: en ? "en_US@numbers=latn;calendar=gregorian" : "ar_SA@numbers=latn;calendar=gregorian") }
     /// السحب لليمين يجيب اللي بعده بالعربي، واللي قبله بالإنجليزي

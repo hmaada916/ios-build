@@ -6,7 +6,7 @@ struct MisbahApp: App {
     @Environment(\.scenePhase) private var phase
     @AppStorage("lang") private var lang = ""
     @State private var copy: Backup.Copy?
-    init() { NotifyDelegate.shared.start() }      // قبل ما يخلص الإطلاق، عشان التنبيه اللي فتح التطبيق يوصل
+    init() { GemKit.boot(); NotifyDelegate.shared.start() }      // قبل ما يخلص الإطلاق، عشان التنبيه اللي فتح التطبيق يوصل
 
     var body: some Scene {
         WindowGroup {
@@ -37,7 +37,7 @@ struct MisbahApp: App {
                         }
                     }
                 }
-                .onAppear { Sync.shared.start(); WatchBridge.shared.start(); Task.detached(priority: .utility) { Mushaf.warm() } }
+                .onAppear { Sync.shared.start(); WatchBridge.shared.start(); Task.detached(priority: .utility) { Mushaf.warm(); await GemGPU.shared.warm(); _ = Hadith.shared } }
         }
         .backgroundTask(.appRefresh(Notifier.refreshID)) { await MainActor.run { Notifier.reschedule(AppModel.shared.prefs); Notifier.planRefresh() } }
     }

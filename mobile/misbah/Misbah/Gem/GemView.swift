@@ -40,15 +40,14 @@ class GemScene {
     func wake() { view?.isPaused = false }
 }
 
-@MainActor
-final class GemGPU {
-    static let shared = GemGPU()
-    let device: MTLDevice?
-    let queue: MTLCommandQueue?
-    let pipeline: MTLRenderPipelineState?
+/// تجهيز المعالج الرسومي: ترجمة المظلّل أثقل شي بالفتح، فتبدأ بخيط جانبي من أول لحظة وما تنتظرها الشاشة إلا إذا سبقتها
+struct GemKit: @unchecked Sendable {
+    let device: MTLDevice?, queue: MTLCommandQueue?, pipeline: MTLRenderPipelineState?
+    static let shared = GemKit()
+    static func boot() { DispatchQueue.global(qos: .userInteractive).async { _ = shared } }
 
     private init() {
-        device = MTLCreateSystemDefaultDevice()
+        let device = MTLCreateSystemDefaultDevice(); self.device = device
         queue = device?.makeCommandQueue()
         guard let device else { pipeline = nil; return }
         let lib: MTLLibrary
@@ -63,9 +62,6 @@ final class GemGPU {
         pipeline = try? device.makeRenderPipelineState(descriptor: d)
     }
 
-    /// الأجهزة القديمة ترسم بدقة أقل شوي عشان تبقى الحركة ناعمة
-    var maxScale: CGFloat { device?.supportsFamily(.apple7) == true ? 3 : 2 }
-
     func encode(_ list: [GemInstance], size: CGSize, scale: CGFloat, pass: MTLRenderPassDescriptor, buffer: MTLCommandBuffer) {
         guard let device, let pipeline, let e = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         if !list.isEmpty, let b = device.makeBuffer(bytes: list, length: MemoryLayout<GemInstance>.stride * list.count, options: .storageModeShared) {
@@ -78,22 +74,12 @@ final class GemGPU {
         e.endEncoding()
     }
 
-    private struct Key: Hashable { let stone: Stone, lit: Bool, size: Int }
-    private var cache: [Key: UIImage] = [:]
-    /// مقاسات ثابتة نرسم عليها، والشاشة تصغّر منها. كذا كل مقاس ينرسم مرة وحدة بدل ما ننتظر المعالج مع كل حجر جديد
-    private static let steps: [CGFloat] = [24, 36, 48, 64, 84, 112, 150, 200, 280, 420]
-    /// حجر واحد كصورة ثابتة (للقوائم)
-    func image(_ stone: Stone, lit: Bool, size s: CGFloat) -> UIImage? {
-        let size = Self.steps.first { $0 >= s } ?? 420, key = Key(stone: stone, lit: lit, size: Int(size))
-        if let i = cache[key] { return i }
-        // المقاسات الصغيرة: الخمسة منوّرين ومطفيين بأمر واحد. والكبير واحد واحد، لأنه نادر وثقيل
-        paint(size <= 84 ? Stone.allCases.flatMap { [Key(stone: $0, lit: true, size: Int(size)), Key(stone: $0, lit: false, size: Int(size))] } : [key])
-        return cache[key]
-    }
-    private func paint(_ keys: [Key]) {
-        guard let device, let queue, pipeline != nil, let cb = queue.makeCommandBuffer() else { return }
-        var made: [(Key, MTLTexture, Int)] = []
-        for k in keys where cache[k] == nil {
+    fileprivate struct Key: Hashable { let stone: Stone, lit: Bool, size: Int }
+    /// يرسم الأحجار صور ثابتة بأمر واحد. من أي خيط
+    fileprivate func paint(_ keys: [Key]) -> [(Key, UIImage)] {
+        guard let device, let queue, pipeline != nil, let cb = queue.makeCommandBuffer() else { return [] }
+        var made: [(Key, MTLTexture, Int)] = [], out: [(Key, UIImage)] = []
+        for k in keys {
             let size = CGFloat(k.size), side = k.lit ? size * 1.5 : size, px = Int(side * 3)
             let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: px, height: px, mipmapped: false)
             td.usage = [.renderTarget, .shaderRead]; td.storageMode = .shared
@@ -113,7 +99,40 @@ final class GemGPU {
             // الهالة مضافة بدون شفافية: نعطيها شفافية عشان تنحفظ صورة صحيحة
             if k.lit { bytes.withUnsafeMutableBufferPointer { b in for i in stride(from: 0, to: b.count, by: 4) { b[i + 3] = max(b[i + 3], b[i], b[i + 1], b[i + 2]) } } }
             guard let ctx = CGContext(data: &bytes, width: px, height: px, bitsPerComponent: 8, bytesPerRow: px * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info), let cg = ctx.makeImage() else { continue }
-            cache[k] = UIImage(cgImage: cg, scale: 3, orientation: .up)
+            out.append((k, UIImage(cgImage: cg, scale: 3, orientation: .up)))
+        }
+        return out
+    }
+}
+
+@MainActor
+final class GemGPU {
+    static let shared = GemGPU()
+    private let kit = GemKit.shared
+    var device: MTLDevice? { kit.device }
+    var queue: MTLCommandQueue? { kit.queue }
+    /// الأجهزة القديمة ترسم بدقة أقل شوي عشان تبقى الحركة ناعمة
+    lazy var maxScale: CGFloat = device?.supportsFamily(.apple7) == true ? 3 : 2
+    func encode(_ list: [GemInstance], size: CGSize, scale: CGFloat, pass: MTLRenderPassDescriptor, buffer: MTLCommandBuffer) { kit.encode(list, size: size, scale: scale, pass: pass, buffer: buffer) }
+
+    private var cache: [GemKit.Key: UIImage] = [:]
+    /// مقاسات ثابتة نرسم عليها، والشاشة تصغّر منها. كذا كل مقاس ينرسم مرة وحدة بدل ما ننتظر المعالج مع كل حجر جديد
+    private static let steps: [CGFloat] = [24, 36, 48, 64, 84, 112, 150, 200, 280, 420]
+    private static func five(_ s: Int) -> [GemKit.Key] { Stone.allCases.flatMap { [.init(stone: $0, lit: true, size: s), .init(stone: $0, lit: false, size: s)] } }
+    /// حجر واحد كصورة ثابتة (للقوائم)
+    func image(_ stone: Stone, lit: Bool, size s: CGFloat) -> UIImage? {
+        let size = Self.steps.first { $0 >= s } ?? 420, key = GemKit.Key(stone: stone, lit: lit, size: Int(size))
+        if let i = cache[key] { return i }
+        // المقاسات الصغيرة: الخمسة منوّرين ومطفيين بأمر واحد. والكبير واحد واحد، لأنه نادر وثقيل
+        for (k, i) in kit.paint(size <= 84 ? Self.five(Int(size)).filter { cache[$0] == nil } : [key]) { cache[k] = i }
+        return cache[key]
+    }
+    /// بعد أول شاشة: المقاسات الصغيرة كلها تنرسم بخيط جانبي، فأول فتح لأي قائمة ما ينتظر
+    func warm() {
+        let kit = kit
+        for s in Self.steps where s <= 84 {
+            let need = Self.five(Int(s)).filter { cache[$0] == nil }; guard !need.isEmpty else { continue }
+            Task.detached(priority: .utility) { let made = kit.paint(need); await MainActor.run { for (k, i) in made where self.cache[k] == nil { self.cache[k] = i } } }
         }
     }
 }

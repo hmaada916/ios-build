@@ -2,16 +2,16 @@ import Foundation
 
 /// قلب المزامنة: كل معلومة صغيرة لها مسار ووقت آخر تغيير، والأحدث يغلب.
 /// كذا لو سبّحت من جهاز وقرأت من جهاز ثاني ينجمعون، وما يمسح واحد شغل الثاني
-indirect enum Shape {
+indirect enum SyncShape {
     case value                                // معلومة وحدة، الأحدث يغلب
     case most                                 // عدّاد، الأكبر يغلب
     case set                                  // مجموعة نصوص أو أرقام
-    case list(String, [String: Shape])        // قائمة عناصر لها معرّف، وفيها أجزاء تتزامن لحالها
-    case dict(Shape)
-    case object([String: Shape])
+    case list(String, [String: SyncShape])        // قائمة عناصر لها معرّف، وفيها أجزاء تتزامن لحالها
+    case dict(SyncShape)
+    case object([String: SyncShape])
 
     /// اللي يتزامن من بيانات التطبيق: تقدمك وأخطاؤك وأذكارك. إعدادات الجهاز (المدينة، التنبيهات) تبقى له
-    static let app: [String: Shape] = [
+    static let app: [String: SyncShape] = [
         "prefs": .object(["own": .list("id", [:]), "loved": .list("id", ["days": .set]), "phrases": .list("id", [:]), "favorites": .set, "known": .set, "fasted": .set, "hadith": .set]),
         "log": .dict(.object(["done": .set, "tasbih": .most, "prayers": .set, "extra": .set])),
         "quran": .object(["page": .value, "marks": .list("ayah", [:]), "khatma": .value, "read": .dict(.most), "pageGoal": .value]),
@@ -33,7 +33,7 @@ struct SyncState: Equatable {
     static func parse(_ s: String) -> Any? { try? JSONSerialization.jsonObject(with: Data(s.utf8), options: [.fragmentsAllowed]) }
     private static func id(_ x: Any?) -> String { x.map { $0 is String ? $0 as! String : text($0) } ?? "" }
 
-    static func flat(_ x: Any?, _ s: Shape, _ path: String, into o: inout [String: String]) {
+    static func flat(_ x: Any?, _ s: SyncShape, _ path: String, into o: inout [String: String]) {
         guard let x, !(x is NSNull) else { return }
         switch s {
         case .value, .most: o[path] = text(x)
@@ -48,7 +48,7 @@ struct SyncState: Equatable {
         case .object(let q): let d = x as? [String: Any] ?? [:]; for (k, v) in q { flat(d[k], v, path + sep + k, into: &o) }
         }
     }
-    static func flat(_ docs: [String: Any]) -> [String: String] { var o: [String: String] = [:]; for (k, s) in Shape.app { flat(docs[k], s, k, into: &o) }; return o }
+    static func flat(_ docs: [String: Any]) -> [String: String] { var o: [String: String] = [:]; for (k, s) in SyncShape.app { flat(docs[k], s, k, into: &o) }; return o }
 
     // MARK: تغييرات هذا الجهاز
     /// يقارن بآخر حالة: اللي تغيّر ياخذ وقت الحين، واللي اختفى ينكتب محذوف. يرجع true إذا تغيّر شي
@@ -78,13 +78,13 @@ struct SyncState: Equatable {
         let tree = Node()
         for (k, c) in cells { if let v = c.v { tree.put(k.components(separatedBy: Self.sep)[...], v) } }
         var o = docs
-        for (k, s) in Shape.app { if let n = tree.kids[k] { o[k] = n.make(s, over: docs[k]) } else if docs[k] != nil { o[k] = Node().make(s, over: docs[k]) } }
+        for (k, s) in SyncShape.app { if let n = tree.kids[k] { o[k] = n.make(s, over: docs[k]) } else if docs[k] != nil { o[k] = Node().make(s, over: docs[k]) } }
         return o
     }
     private final class Node {
         var kids: [String: Node] = [:], v: String?
         func put(_ p: ArraySlice<String>, _ x: String) { guard let f = p.first else { v = x; return }; let n = kids[f] ?? Node(); kids[f] = n; n.put(p.dropFirst(), x) }
-        func make(_ s: Shape, over old: Any?) -> Any? {
+        func make(_ s: SyncShape, over old: Any?) -> Any? {
             switch s {
             case .value, .most: return v.flatMap(SyncState.parse)
             case .set:                        // الترتيب القديم يبقى، والجديد آخر شي

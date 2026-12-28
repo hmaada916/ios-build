@@ -9,7 +9,7 @@ final class Sync: ObservableObject {
     enum State: Equatable { case idle, busy, done(Date), failed(String) }
     struct Device: Identifiable, Equatable { let id: String, name: String, at: Date? }
     static let shared = Sync()
-    nonisolated static let keys = Array(Shape.app.keys)
+    nonisolated static let keys = Array(SyncShape.app.keys)
     @Published private(set) var mode = Mode(rawValue: UserDefaults.standard.string(forKey: "sync") ?? "") ?? .off
     @Published private(set) var state = State.idle
     @Published private(set) var others: [Device] = []
@@ -188,7 +188,7 @@ enum Backup {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("\(tr("نسخة نَظْم")) \(f.string(from: Date())).nazm")
         return (try? SyncWork.zip(d).write(to: u, options: .atomic)) == nil ? nil : u
     }
-    struct Copy: Identifiable { let id = UUID(), at: Date, docs: [String: Any] }
+    struct Copy: Identifiable { let id = UUID(); let at: Date, docs: [String: Any] }
     static func read(_ u: URL) -> Copy? {
         let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
         guard let z = try? Data(contentsOf: u), z.count < 50_000_000, let d = SyncWork.unzip(z), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], o["nazm"] as? Int == 1, let docs = o["docs"] as? [String: Any] else { return nil }

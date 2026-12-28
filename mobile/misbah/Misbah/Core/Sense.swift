@@ -7,13 +7,14 @@ final class Hadith: @unchecked Sendable {
     struct Ref: Identifiable, Hashable { let book: Int, chapter: Int, item: Int, at: Int; var id: Int { at } }
     static let shared = Hadith()
     let books: [Book], all: [Ref]
+    private let start: [[Int]]      // أول رقم بكل باب، عشان الباب يطلع على طول بدل ما ندوّر بكل الأحاديث
     private init() {
         books = Bundle.main.url(forResource: "hadith", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([Book].self, from: $0) } ?? []
-        var o: [Ref] = []; for (b, x) in books.enumerated() { for (c, y) in x.ch.enumerated() { for i in y.i.indices { o.append(Ref(book: b, chapter: c, item: i, at: o.count)) } } }; all = o
+        var o: [Ref] = [], s: [[Int]] = []; for (b, x) in books.enumerated() { s.append([]); for (c, y) in x.ch.enumerated() { s[b].append(o.count); for i in y.i.indices { o.append(Ref(book: b, chapter: c, item: i, at: o.count)) } } }; all = o; start = s
     }
     func text(_ r: Ref) -> String { books[r.book].ch[r.chapter].i[r.item] }
     func source(_ r: Ref) -> String { let b = books[r.book]; return b.num ? "\(b.n) · \(r.item + 1)" : "\(b.n) · \(b.ch[r.chapter].n)" }
-    func chapter(_ b: Int, _ c: Int) -> [Ref] { all.filter { $0.book == b && $0.chapter == c } }
+    func chapter(_ b: Int, _ c: Int) -> [Ref] { let s = start[b][c]; return Array(all[s..<s + books[b].ch[c].i.count]) }
     /// معرّف ثابت للمحفوظ، ما يتغيّر لو زدنا كتب
     func key(_ r: Ref) -> String { "\(books[r.book].id):\(r.chapter):\(r.item)" }
     func ref(_ k: String) -> Ref? { let p = k.split(separator: ":"); guard p.count == 3, let b = books.firstIndex(where: { $0.id == p[0] }), let c = Int(p[1]), let i = Int(p[2]) else { return nil }; return all.first { $0.book == b && $0.chapter == c && $0.item == i } }

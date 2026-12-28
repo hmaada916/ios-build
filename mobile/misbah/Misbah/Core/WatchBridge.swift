@@ -77,11 +77,15 @@ struct WatchGuide: View {
 }
 /// رسم الساعة وعليها شاشة الصلاة
 private struct WatchPicture: View {
+    private func band(_ up: Bool) -> some View {
+        let g = LinearGradient(colors: [Color.white.opacity(0.02), Color.white.opacity(0.13)], startPoint: up ? .top : .bottom, endPoint: up ? .bottom : .top)
+        return UnevenBand(up: up).fill(g).frame(width: 118, height: 58)
+    }
     let moment: Moment?, done: Set<Int>
     var body: some View {
         let w: CGFloat = 178, h: CGFloat = 214
         ZStack {
-            VStack(spacing: h - 26) { ForEach(0..<2, id: \.self) { i in UnevenBand(up: i == 0).fill(LinearGradient(colors: [Color.white.opacity(0.02), Color.white.opacity(0.13)], startPoint: i == 0 ? .top : .bottom, endPoint: i == 0 ? .bottom : .top)).frame(width: 118, height: 58) } }
+            VStack(spacing: h - 26) { band(true); band(false) }
             RoundedRectangle(cornerRadius: 58, style: .continuous).fill(LinearGradient(colors: [Color(hex: 0x4A4D55), Color(hex: 0x17181C), Color(hex: 0x33353B)], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: w + 26, height: h + 26)
             Capsule().fill(LinearGradient(colors: [Color(hex: 0x6A6D76), Color(hex: 0x222327)], startPoint: .top, endPoint: .bottom)).frame(width: 10, height: 36).offset(x: (w + 34) / 2, y: -34)
             RoundedRectangle(cornerRadius: 48, style: .continuous).fill(.black).frame(width: w + 10, height: h + 10)

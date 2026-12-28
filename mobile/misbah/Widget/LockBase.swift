@@ -14,7 +14,12 @@ final class Locator: NSObject, CLLocationManagerDelegate {
     static var saved: Place { UserDefaults.standard.data(forKey: "place").flatMap { try? JSONDecoder().decode(Place.self, from: $0) } ?? .riyadh }
     func place(_ f: @escaping (Place) -> Void) {
         DispatchQueue.main.async { [self] in
-            guard m.isAuthorizedForWidgetUpdates else { return f(Self.saved) }
+            #if os(watchOS)
+            let ok = m.authorizationStatus == .authorizedWhenInUse || m.authorizationStatus == .authorizedAlways
+            #else
+            let ok = m.isAuthorizedForWidgetUpdates
+            #endif
+            guard ok else { return f(Self.saved) }
             waiting.append(f); guard waiting.count == 1 else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [self] in if !waiting.isEmpty { finish(Self.saved) } }   // إذا ما رد الموقع، ما يعلّق أحد
             if let l = m.location { return name(l) }
