@@ -2,7 +2,10 @@ import SwiftUI
 
 struct AthkarView: View {
     @EnvironmentObject var model: AppModel
-    @State private var q = ""
+    @State private var q = RootView.shot == "athkar-search" ? "ما أقدر أنام" : ""
+    @State private var near: [Sense.Place] = []
+    @State private var ear = RootView.shot == "voice-search"
+    @State private var hadith: HadithView.Reading?
     private let lib = Library.shared
 
     private func stone(_ g: String) -> Stone {
@@ -33,19 +36,30 @@ struct AthkarView: View {
                     }
                 } else {
                     let r = lib.search(q)
-                    if r.isEmpty {
+                    if !r.isEmpty { Section("أذكار فيها كلامك") { ForEach(r.prefix(8)) { row($0) } }.listRowBackground(Color.white.opacity(0.06)) }
+                    if !near.isEmpty { Section(r.isEmpty ? "أقرب الأذكار لكلامك" : "وقريب من معناه") { ForEach(near) { close($0) } }.listRowBackground(Color.white.opacity(0.06)) }
+                    FoundHadith(q: q, few: true) { hadith = $0 }
+                    if r.isEmpty, near.isEmpty {
                         VStack(spacing: 8) {
                             Text("ما لقينا «\(q)»").font(.headline)
                             Text("جرّب كلمة من الذكر نفسه أو اسم المناسبة، مثل «سفر» أو «كرب».").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear)
-                    } else { ForEach(r) { row($0) }.listRowBackground(Color.white.opacity(0.06)) }
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Backdrop(stone: model.stone, center: .top))
             .navigationTitle("الأذكار")
-            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "ابحث في حصن المسلم")
+            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "ذكر، أو اللي بخاطرك مثل: ما أقدر أنام")
+            .toolbar { ToolbarItem(placement: .primaryAction) { Button { ear = true } label: { Image(systemName: "mic.fill") }.accessibilityLabel("ابحث بصوتك") } }
+            .sheet(isPresented: $ear) { VoiceSearch { q = $0 }.modifier(SheetLook(dark: true, tint: model.stone.tint)).presentationDetents([.medium]) }
+            .sheet(item: $hadith) { HadithReader(list: $0.list, at: $0.at).modifier(SheetLook(dark: true, tint: Stone.agate.tint)) }
+            .task(id: q) {
+                let t = q; guard !t.trimmingCharacters(in: .whitespaces).isEmpty else { near = []; return }
+                try? await Task.sleep(nanoseconds: 180_000_000); guard !Task.isCancelled else { return }
+                let r = await Task.detached(priority: .userInitiated) { Sense.shared.athkar(t) }.value; if !Task.isCancelled { near = r }
+            }
             .navigationDestination(for: String.self) { id in
                 List { ForEach(lib.categories.filter { $0.g == id }) { row($0) }.listRowBackground(Color.white.opacity(0.06)) }
                     .scrollContentBackground(.hidden)
@@ -55,6 +69,14 @@ struct AthkarView: View {
         }
     }
 
+    /// ذكر واحد من باب: ينفتح الباب عليه
+    @ViewBuilder private func close(_ p: Sense.Place) -> some View {
+        if let c = lib.category(p.cat) {
+            Button { model.openAt = p.item; model.openCategory = c } label: {
+                VStack(alignment: .leading, spacing: 5) { Text(lib.copyText(c.i[p.item])).font(.dhikr(19)).lineSpacing(6).lineLimit(2).foregroundStyle(.white).arabic(); Text(tr(data: c.n)).font(.caption).foregroundStyle(.secondary) }.padding(.vertical, 3).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+        }
+    }
     private func row(_ c: DhikrCategory) -> some View {
         Button { model.openCategory = c } label: {
             HStack {

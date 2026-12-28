@@ -22,6 +22,7 @@ struct Loved: Codable, Identifiable, Hashable { var id = UUID(); var name = ""; 
 struct Phrase: Codable, Identifiable, Hashable { var id = UUID(); var text: String; var target: Int }
 
 struct Prefs: Codable, Equatable {
+    var name = ""                       // اسمه بالتقارير وختمة العائلة
     var place = Place.riyadh
     var placeChosen = false
     var method = Method.auto
@@ -42,6 +43,8 @@ struct Prefs: Codable, Equatable {
     var iqama = [25, 20, 20, 10, 20]      // كم دقيقة بين الأذان والإقامة، بترتيب الصلوات
     var iqamaBefore = 5                   // ننبه قبل الإقامة بكم دقيقة (0 = وقتها)
     var notifyQuran = false
+    var suhoor = 0                        // تنبيه السحور قبل الفجر بكم دقيقة، بأيام رمضان (0 = بدون)
+    var qiyam = false                     // تنبيه أول الثلث الأخير
     var morningAt = 6 * 60
     var eveningAt = 17 * 60
     var sleepAt = 22 * 60 + 30
@@ -51,6 +54,7 @@ struct Prefs: Codable, Equatable {
     var own: [OwnDhikr] = []
     var loved: [Loved] = []
     var known: Set<String> = []          // أسماء الله اللي حفظها
+    var hadith: [String] = []            // أحاديث حفظها
     var fasted: Set<String> = []         // أيام رمضان: سنة-يوم
     var home: [Feature] = Feature.start
     var hijriBadge = false
@@ -63,12 +67,12 @@ struct Prefs: Codable, Equatable {
 }
 
 /// من وين ينفتح المصحف
-struct MushafStart: Identifiable, Equatable { var page: Int; var ayah: Int?; var play = false; var review = false; var id: String { "\(page)-\(ayah ?? -1)" } }
+struct MushafStart: Identifiable, Equatable { var page: Int; var ayah: Int?; var play = false; var review = false; var lesson: UUID? = nil; var id: String { "\(page)-\(ayah ?? -1)-\(lesson?.uuidString ?? "")" } }
 
 @MainActor
 final class AppModel: NSObject, ObservableObject {
-    @Published var prefs: Prefs { didSet { if prefs != oldValue { save(prefs, "prefs"); refresh(); if notifyKeysChanged(oldValue) { Notifier.reschedule(prefs) } } } }
-    @Published private(set) var log: [String: DayLog] { didSet { save(log, "log") } }
+    @Published var prefs: Prefs { didSet { if prefs != oldValue { Saver.later(prefs, "prefs"); refresh(force: true); if notifyKeysChanged(oldValue) { Notifier.reschedule(prefs) }; WatchBridge.shared.push() } } }
+    @Published private(set) var log: [String: DayLog] { didSet { if log != oldValue { Saver.later(log, "log"); WatchBridge.shared.push() } } }
     @Published private(set) var moment: Moment?
     @Published var locating = false
     @Published var locationNote: String?
@@ -76,6 +80,7 @@ final class AppModel: NSObject, ObservableObject {
     @Published var headingWeak = false
     @Published var tab = 0
     @Published var openCategory: DhikrCategory?
+    var openAt = 0                       // أي ذكر من الباب نبدأ فيه (من نتيجة بحث)
     @Published var openMushaf: MushafStart?
     @Published var openFeature: Feature?
     @Published var innerCategory: DhikrCategory?
@@ -83,7 +88,6 @@ final class AppModel: NSObject, ObservableObject {
     @Published var paywall = false
 
     static let shared = AppModel()
-    private let store = UserDefaults.standard
     private let manager = CLLocationManager()
     private var timer: Timer?
     /// للّقطات: وقت ثابت بدل الساعة
@@ -100,15 +104,19 @@ final class AppModel: NSObject, ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in Task { @MainActor in self?.refresh() } }
     }
 
-    private func save<T: Encodable>(_ v: T, _ k: String) { if let d = try? JSONEncoder().encode(v) { store.set(d, forKey: k) } }
     private func notifyKeysChanged(_ o: Prefs) -> Bool {
         func k(_ p: Prefs) -> [AnyHashable] {
-            [p.place, p.method, p.hanafi, p.remindBefore, p.notifyPrayers, p.notifyMorning, p.notifyEvening, p.notifySleep, p.notifyKahf, p.notifyDua, p.notifyIqama, p.iqama, p.iqamaBefore, p.notifyQuran, p.hijriBadge, p.hijriShift, p.morningAt, p.eveningAt, p.sleepAt]
+            [p.place, p.method, p.hanafi, p.remindBefore, p.notifyPrayers, p.notifyMorning, p.notifyEvening, p.notifySleep, p.notifyKahf, p.notifyDua, p.notifyIqama, p.iqama, p.iqamaBefore, p.notifyQuran, p.suhoor, p.qiyam, p.hijriBadge, p.hijriShift, p.morningAt, p.eveningAt, p.sleepAt]
         }
         return k(o) != k(prefs)
     }
 
-    func refresh() { Fmt.hijriShift = prefs.hijriShift; moment = Moment(now, place: prefs.place, method: prefs.method, hanafi: prefs.hanafi); LiveCountdown.sync(moment, prefs) }
+    /// الشاشات كلها تنرسم من جديد مع كل تغيير هنا، فما نبلّغها إلا إذا تبدّلت الدقيقة أو الصلاة
+    func refresh(force: Bool = false) {
+        Fmt.hijriShift = prefs.hijriShift
+        let t = now; if !force, let m = moment, t < m.nextTime, t >= m.now, Int(t.timeIntervalSince1970 / 60) == Int(m.now.timeIntervalSince1970 / 60) { return }
+        moment = Moment(t, place: prefs.place, method: prefs.method, hanafi: prefs.hanafi); LiveCountdown.sync(moment, prefs)
+    }
     /// يقفل اللي مفتوح أول، عشان الرابط أو الاختصار يفتح مكانه
     func show(_ f: @escaping () -> Void) {
         let busy = openMushaf != nil || openFeature != nil || openCategory != nil || paywall
@@ -118,7 +126,7 @@ final class AppModel: NSObject, ObservableObject {
     /// بيانات للّقطات بس
     func demo() {
         guard ProcessInfo.processInfo.environment["MISBAH_SHOT"] != nil else { return }
-        Hifz.shared.demo()
+        Hifz.shared.demo(); PlanStore.shared.demo(); FamilyStore.shared.demo(); SeasonStore.shared.demo()
         var l: [String: DayLog] = [:]
         for i in 0..<364 { var d = DayLog(); let r = (i * 37 + i * i * 11) % 13; if i < 12 || r > 2 { d.done = r > 7 ? ["morning", "evening"] : ["morning"] }; d.tasbih = r > 5 || i < 5 ? 100 + r * 9 : 0; if r > 8 { d.prayers = [0, 1, 2, 3, 4] }; l[key(day(i).0)] = d }
         l[key(now)]?.extra = ["f-khatma", "f-names", "f-calendar"]; log = l
@@ -128,7 +136,12 @@ final class AppModel: NSObject, ObservableObject {
         prefs.loved = [Loved(name: "أمي", her: true, stone: .amber, days: [key(now)]), Loved(name: "جدي", passed: true, stone: .moon), Loved(name: "سعود", stone: .turquoise)]
         QuranStore.shared.data.khatma = .init(start: now.addingTimeInterval(-86400 * 11), days: 30, page: 221, done: 2)
     }
-    func becameActive() { refresh(); Notifier.reschedule(prefs); WidgetCenter.shared.reloadAllTimelines() }
+    func becameActive() { refresh(); PlanStore.shared.prepare(); Notifier.reschedule(prefs); WidgetCenter.shared.reloadAllTimelines(); Sync.shared.kick(1) }
+    /// بعد المزامنة أو استرجاع نسخة: يقرأ المحفوظ من جديد
+    func reload() {
+        prefs = Tolerant.load("prefs", or: Prefs())
+        if let d = UserDefaults.standard.data(forKey: "log"), let l = try? JSONDecoder().decode([String: DayLog].self, from: d) { log = l }
+    }
 
     var stone: Stone { prefs.fixedStone ?? moment?.current.stone ?? .amber }
 
@@ -164,6 +177,16 @@ final class AppModel: NSObject, ObservableObject {
     func togglePrayer(_ s: Salah) { edit { if !$0.prayers.insert(s.rawValue).inserted { $0.prayers.remove(s.rawValue) } } }
     /// من زر «صلّيت» على التنبيه: يوم التنبيه نفسه، حتى لو انضغط بعد نص الليل
     func prayed(_ s: Salah, _ day: String) { log[day, default: DayLog()].prayers.insert(s.rawValue) }
+    /// شي سواه على ساعته، بيومه هو
+    func fromWatch(_ e: WatchEvent) {
+        switch e.kind {
+        case .prayer: log[e.day, default: DayLog()].prayers.insert(e.v)
+        case .unpray: log[e.day, default: DayLog()].prayers.remove(e.v)
+        case .tasbih: log[e.day, default: DayLog()].tasbih += e.v
+        case .done: log[e.day, default: DayLog()].done.insert(e.id)
+        case .khatma: if let to = Int(e.id) { QuranStore.shared.readOnWatch(to: to, pages: e.v, day: e.day) }
+        }
+    }
     func has(_ id: String) -> Bool { today.extra.contains(id) }
     func toggle(_ id: String) { edit { if !$0.extra.insert(id).inserted { $0.extra.remove(id) } } }
     static func full(_ d: DayLog) -> Bool { d.done.contains("morning") || d.done.contains("evening") }
@@ -194,7 +217,7 @@ final class AppModel: NSObject, ObservableObject {
 
     fileprivate func found(_ l: CLLocation) {
         Task {
-            let marks = try? await CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Locale(identifier: "ar"))
+            let marks = try? await CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Lang.locale)
             let m = marks?.first
             prefs.place = Place(name: m?.locality ?? m?.administrativeArea ?? "موقعي", lat: l.coordinate.latitude, lon: l.coordinate.longitude,
                                 tz: m?.timeZone?.identifier ?? TimeZone.current.identifier, country: m?.isoCountryCode ?? Locale.current.region?.identifier ?? "SA")

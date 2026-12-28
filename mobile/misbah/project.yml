@@ -2,7 +2,7 @@
 name: Misbah
 options:
   bundleIdPrefix: app.kon
-  deploymentTarget: { iOS: "16.0" }
+  deploymentTarget: { iOS: "16.0", watchOS: "9.0" }
   developmentLanguage: ar
 packages:
   Adhan: { url: https://github.com/batoulapps/adhan-swift, exactVersion: 1.4.0 }
@@ -10,8 +10,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.3.0"
-    CURRENT_PROJECT_VERSION: "5"
+    MARKETING_VERSION: "3.0.0"
+    CURRENT_PROJECT_VERSION: "6"
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGNING_ALLOWED: NO
     CODE_SIGNING_REQUIRED: NO
@@ -22,11 +22,12 @@ targets:
   Misbah:
     type: application
     platform: iOS
-    sources: [Misbah, Shared]
+    sources: [Misbah, Shared, Strings]
     dependencies:
       - package: Adhan
       - package: Tilawa
       - target: MisbahWidget
+      - target: NazmWatch        # WATCH (Tools/gen.sh يشيل هذا السطر إذا WATCH=no)
     info:
       path: Misbah/Info.plist
       properties:
@@ -34,27 +35,34 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: ar
-        CFBundleLocalizations: [ar]
-        CFBundleURLTypes: [{ CFBundleURLName: app.kon.misbah, CFBundleURLSchemes: [misbah] }]
+        CFBundleLocalizations: [ar, en]
+        # النسخة الاحتياطية وختمة العائلة: ملف .nazm يفتح التطبيق
+        UTExportedTypeDeclarations: [{ UTTypeIdentifier: app.kon.nazm.file, UTTypeDescription: نسخة نَظْم, UTTypeConformsTo: [public.data], UTTypeTagSpecification: { public.filename-extension: [nazm] } }]
+        CFBundleDocumentTypes: [{ CFBundleTypeName: نسخة نَظْم, LSItemContentTypes: [app.kon.nazm.file], LSHandlerRank: Owner, CFBundleTypeRole: Viewer }]
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleURLTypes: [{ CFBundleURLName: app.kon.nazm, CFBundleURLSchemes: [nazm, misbah] }]
         UIAppFonts: [Amiri-Regular.ttf, Amiri-Bold.ttf, UthmanicHafs.ttf, NazmLock-Light.ttf, NazmLock-Regular.ttf, NazmLock-SemiBold.ttf]
         UILaunchStoryboardName: LaunchScreen
         UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: نستخدم موقعك لحساب مواقيت الصلاة واتجاه القبلة، ويبقى على جهازك.
-        NSMicrophoneUsageDescription: عشان نسمعك وأنت تقرأ أو تسبّح، ونسجّل أذكارك بصوتك. الصوت يبقى على جهازك.
-        NSSpeechRecognitionUsageDescription: عشان نحسب تسبيحك وأنت تقوله بصوتك.
+        NSMicrophoneUsageDescription: عشان نسمعك وأنت تقرأ أو تسبّح أو تبحث بصوتك، ونسجّل أذكارك. التسجيلات تبقى على جهازك.
+        NSSpeechRecognitionUsageDescription: عشان نحسب تسبيحك، ونبحث باللي تقوله.
         NSSupportsLiveActivities: true
         UIBackgroundModes: [audio, fetch]
-        BGTaskSchedulerPermittedIdentifiers: [app.kon.misbah.refresh]
+        BGTaskSchedulerPermittedIdentifiers: [app.kon.nazm.refresh]
         CADisableMinimumFrameDurationOnPhone: true
-    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.misbah, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon, ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Icon-moon Icon-turquoise Icon-agate Icon-lapis" } }
+    # المزامنة التلقائية تحتاج حساب مطوّر مدفوع: افتح السطر الجاي وقت التوقيع فيه. بدونه تبقى المزامنة بمجلد iCloud Drive
+    # CODE_SIGN_ENTITLEMENTS: Misbah/Nazm.entitlements
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.nazm, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon, ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Icon-moon Icon-turquoise Icon-agate Icon-lapis" } }
   MisbahWidget:
     type: app-extension
     platform: iOS
     sources:
       - Widget
       - Shared
+      - Strings
       - Misbah/Core/Stone.swift
       - Misbah/Core/Prayer.swift
       - { path: Misbah/Resources/daily.json, buildPhase: resources }
@@ -76,12 +84,73 @@ targets:
         UIAppFonts: [Amiri-Regular.ttf, Amiri-Bold.ttf, UthmanicHafs.ttf, NazmLock-Light.ttf, NazmLock-Regular.ttf, NazmLock-SemiBold.ttf]
         NSLocationWhenInUseUsageDescription: لحساب مواقيت الصلاة في مكانك.
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
-    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.misbah.widget, SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PREVIEW WIDGET" } }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.nazm.widget, SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PREVIEW WIDGET" } }
+  NazmWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - Watch
+      - { path: Shared, excludes: [PrayerActivity.swift] }
+      - Strings
+      - { path: Widget/Assets.xcassets }
+      - Misbah/Core/Stone.swift
+      - Misbah/Core/Prayer.swift
+      - Misbah/Core/WatchCard.swift
+      - Misbah/Logic/WatchLink.swift
+      - { path: Misbah/Resources/daily.json, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/UthmanicHafs.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/Amiri-Regular.ttf, buildPhase: resources }
+    dependencies: [{ package: Adhan }, { target: NazmWatchWidget }]
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: نَظْم
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar, en]
+        CFBundleURLTypes: [{ CFBundleURLName: app.kon.nazm.watch, CFBundleURLSchemes: [nazm] }]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: app.kon.nazm
+        WKRunsIndependentlyOfCompanionApp: true
+        UIAppFonts: [Amiri-Regular.ttf, UthmanicHafs.ttf]
+        NSLocationWhenInUseUsageDescription: لحساب مواقيت الصلاة في مكانك.
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.nazm.watchkitapp, TARGETED_DEVICE_FAMILY: "4", SKIP_INSTALL: YES, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon } }
+  NazmWatchWidget:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - WatchWidget
+      - Widget/LockBase.swift
+      - { path: Shared, excludes: [PrayerActivity.swift] }
+      - Strings
+      - { path: Widget/Assets.xcassets }
+      - Misbah/Core/Stone.swift
+      - Misbah/Core/Prayer.swift
+      - { path: Misbah/Resources/daily.json, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/UthmanicHafs.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/Amiri-Bold.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/NazmLock-Light.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/NazmLock-Regular.ttf, buildPhase: resources }
+      - { path: Misbah/Resources/Fonts/NazmLock-SemiBold.ttf, buildPhase: resources }
+    dependencies: [{ package: Adhan }]
+    info:
+      path: WatchWidget/Info.plist
+      properties:
+        CFBundleDisplayName: نَظْم
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSWidgetWantsLocation: true
+        UIAppFonts: [Amiri-Bold.ttf, UthmanicHafs.ttf, NazmLock-Light.ttf, NazmLock-Regular.ttf, NazmLock-SemiBold.ttf]
+        NSLocationWhenInUseUsageDescription: لحساب مواقيت الصلاة في مكانك.
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: app.kon.nazm.watchkitapp.widgets, TARGETED_DEVICE_FAMILY: "4", SKIP_INSTALL: YES, SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) PREVIEW WIDGET" } }
   MisbahUITests:
     type: bundle.ui-testing
     platform: iOS
     sources: [UITests]
     dependencies: [{ target: Misbah }]
-    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: app.kon.misbah.uitests } }
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: app.kon.nazm.uitests } }
 schemes:
+  NazmWatch: { build: { targets: { NazmWatch: all } } }
   Misbah: { build: { targets: { Misbah: all, MisbahUITests: [test] } }, test: { targets: [MisbahUITests] } }

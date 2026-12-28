@@ -8,6 +8,7 @@ struct MushafScreen: View {
     @ObservedObject private var reciter = Reciter.shared
     @ObservedObject private var listener = Listener.shared
     @ObservedObject private var hifz = Hifz.shared
+    @ObservedObject private var plan = PlanStore.shared
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: Sheet?
@@ -20,6 +21,8 @@ struct MushafScreen: View {
     init(start: MushafStart) { self.start = start; _control = StateObject(wrappedValue: MushafControl(page: start.page)) }
 
     private var theme: MushafTheme { store.theme }
+    /// درس الحفظ اللي انفتح المصحف عشانه
+    private var lesson: Lesson? { plan.lesson(start.lesson) }
     private var accent: Color { theme.dark ? model.stone.tint : Color(uiColor: theme.line) }
 
     var body: some View {
@@ -57,11 +60,27 @@ struct MushafScreen: View {
         .onAppear {
             UIApplicationIdle.hold(true); listener.done = nil
             if start.review { store.hide = .words; hifz.data.mode = .recite }
+            if let l = lesson { store.focus = PlanStore.map.words[l.from]..<PlanStore.map.words[l.range.upperBound + 1]; store.hide = .none; hifz.data.mode = .recite }
             if !hifz.data.coach, RootView.shot == nil || RootView.shot == "coach" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { coach = true } } }
             if let a = start.ayah { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { control.go(ayah: a) }; if start.play { reciter.play(from: a) } }
             shot()
         }
-        .onDisappear { UIApplicationIdle.hold(false); listener.stop(); store.hide = .none; store.wrong = []; store.soft = [] }
+        .onDisappear { UIApplicationIdle.hold(false); listener.stop(); store.hide = .none; store.wrong = []; store.soft = []; store.focus = nil }
+        .onChange(of: reciter.ayah) { a in if let l = lesson, let a, a == l.range.upperBound, !l.heard { plan.step(l.id, heard: true) } }
+        .onChange(of: listener.word) { w in if let l = lesson, let w, !l.read, listener.mode == .follow, w >= PlanStore.map.words[l.range.upperBound + 1] - 2 { plan.step(l.id, read: true) } }
+    }
+    /// خطوات الدرس: تسمعه ثلاث مرات، تقراه ناظر، ثم تسمّعه غيب
+    private func study(_ s: LessonBar.Step) {
+        guard let l = lesson else { return }
+        store.wrong = []; store.soft = []; control.go(ayah: l.from)
+        switch s {
+        case .hear: listener.stop(); store.hide = .none; if reciter.ayah != nil { reciter.stop() } else { reciter.play(from: l.from, range: l.range, times: 3) }
+        case .read: reciter.stop(); store.hide = .none; if listener.active { listener.stop(); plan.step(l.id, read: true) } else { listener.start(.follow, from: l.from, to: l.range.upperBound) }
+        case .recite:
+            reciter.stop(); if !Nafis.shared.active, store.hide != .none { store.hide = .none; return }
+            store.hide = .words
+            if listener.active { listener.stop() } else if Nafis.shared.active { listener.start(.recite, from: l.from, to: l.range.upperBound, memory: true) }
+        }
     }
 
     @ToolbarContentBuilder private var bars: some ToolbarContent {
@@ -86,7 +105,7 @@ struct MushafScreen: View {
     }
     private var title: (String, String) {
         let m = Mushaf.shared, a = m.ayahs(onPage: control.page).lowerBound
-        return ("سورة \(m.surahs[m.place(a).surah - 1].n)", "الجزء \(m.juz(ofAyah: a)) · صفحة \(control.page)")
+        return ("سورة \(m.surahs[m.place(a).surah - 1].name)", "الجزء \(m.juz(ofAyah: a)) · صفحة \(control.page)")
     }
     /// أول آية تبدأ بالصفحة
     private var firstAyah: Int {
@@ -111,8 +130,9 @@ struct MushafScreen: View {
     private var dock: some View {
         VStack(spacing: 10) {
             if reciter.ayah != nil { player } else if let s = listener.stuck { HaltCard(spot: s, ink: Color(uiColor: theme.ink)).transition(.move(edge: .bottom).combined(with: .opacity)) } else if listener.active { hearing }
-            GemMic(mode: hifz.data.mode, active: busy, beat: (listener.word ?? reciter.word) ?? 0, ink: Color(uiColor: theme.ink), alarm: listener.stuck != nil, tap: voice, pick: { hifz.data.mode = $0 }).zIndex(2)
-            if control.chrome { JuzStrand(page: control.page, stone: model.stone, ink: Color(uiColor: theme.ink)) { control.go($0, animated: false) } }
+            if let l = lesson { LessonBar(lesson: l, ink: Color(uiColor: theme.ink), step: study) { good in plan.self_(l, good: good); store.hide = .none } }
+            if lesson == nil || listener.stuck != nil { GemMic(mode: hifz.data.mode, active: busy, beat: (listener.word ?? reciter.word) ?? 0, ink: Color(uiColor: theme.ink), alarm: listener.stuck != nil, tap: voice, pick: { hifz.data.mode = $0 }).zIndex(2) }
+            if control.chrome, lesson == nil { JuzStrand(page: control.page, stone: model.stone, ink: Color(uiColor: theme.ink)) { control.go($0, animated: false) } }
         }
         .animation(.easeOut(duration: 0.25), value: reciter.ayah == nil).animation(.spring(response: 0.38, dampingFraction: 0.8), value: listener.stuck?.word)
     }
@@ -212,7 +232,7 @@ struct SheetLook: ViewModifier {
     let dark: Bool, tint: Color
     @EnvironmentObject private var model: AppModel
     func body(content: Content) -> some View {
-        content.environmentObject(model).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale).preferredColorScheme(dark ? .dark : .light).tint(tint)
+        content.environmentObject(model).spoken().preferredColorScheme(dark ? .dark : .light).tint(tint)
     }
 }
 
@@ -227,7 +247,7 @@ struct JuzStrand: View {
     var body: some View {
         VStack(spacing: 6) {
             if let p = at {
-                Text(verbatim: "صفحة \(p) · \(Mushaf.shared.surahs[Mushaf.shared.place(Mushaf.shared.ayahs(onPage: p).lowerBound).surah - 1].n) · الجزء \(juz)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(ink).padding(.top, 10)
+                Text(verbatim: "صفحة \(p) · \(Mushaf.shared.surahs[Mushaf.shared.place(Mushaf.shared.ayahs(onPage: p).lowerBound).surah - 1].name) · الجزء \(juz)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(ink).padding(.top, 10)
             }
             GeometryReader { g in
                 // الخرزة أكبر من مكانها شوي (التوهّج)، فالمكان ثابت والخرزة تطلع عنه
@@ -388,7 +408,7 @@ struct MemorizePanel: View {
         .onAppear { let r = Mushaf.shared.ayahs(onPage: page); from = r.lowerBound; to = r.upperBound }
     }
     private func pick(_ t: String, _ v: Binding<Int>) -> some View {
-        Picker(t, selection: v) { ForEach(Array(ayahs), id: \.self) { a in let p = Mushaf.shared.place(a); Text(verbatim: "\(Mushaf.shared.surahs[p.surah - 1].n) \(p.ayah)").tag(a) } }
+        Picker(t, selection: v) { ForEach(Array(ayahs), id: \.self) { a in let p = Mushaf.shared.place(a); Text(verbatim: "\(Mushaf.shared.surahs[p.surah - 1].name) \(p.ayah)").tag(a) } }
     }
 }
 
@@ -400,9 +420,9 @@ struct VoicePanel: View {
         NavigationStack {
             List {
                 Section {
-                    if let d = reciter.download { HStack { Text("ننزّل سورة \(Mushaf.shared.surahs[d.surah - 1].n)"); Spacer(); ProgressView(value: d.done).frame(width: 90) } }
-                    else if reciter.saved(surah) { Label("سورة \(Mushaf.shared.surahs[surah - 1].n) محفوظة على جهازك", systemImage: "checkmark.circle.fill").foregroundStyle(.secondary) }
-                    else { Button { reciter.save(surah) } label: { Label("نزّل سورة \(Mushaf.shared.surahs[surah - 1].n) للسماع بدون إنترنت", systemImage: "arrow.down.circle") } }
+                    if let d = reciter.download { HStack { Text("ننزّل سورة \(Mushaf.shared.surahs[d.surah - 1].name)"); Spacer(); ProgressView(value: d.done).frame(width: 90) } }
+                    else if reciter.saved(surah) { Label("سورة \(Mushaf.shared.surahs[surah - 1].name) محفوظة على جهازك", systemImage: "checkmark.circle.fill").foregroundStyle(.secondary) }
+                    else { Button { reciter.save(surah) } label: { Label("نزّل سورة \(Mushaf.shared.surahs[surah - 1].name) للسماع بدون إنترنت", systemImage: "arrow.down.circle") } }
                 }
                 Section("القارئ") {
                     ForEach(Voice.all) { v in

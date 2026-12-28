@@ -19,7 +19,7 @@ enum Paper {
         do { try UIGraphicsPDFRenderer(bounds: a4).writePDF(to: u, withActions: f); return u } catch { return nil }
     }
 }
-private struct Doc: Identifiable { let url: URL; var id: URL { url } }
+struct Doc: Identifiable { let url: URL; var id: URL { url } }
 
 struct TimesView: View {
     @EnvironmentObject private var model: AppModel

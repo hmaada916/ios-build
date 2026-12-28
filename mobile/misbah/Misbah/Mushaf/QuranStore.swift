@@ -22,11 +22,12 @@ final class QuranStore: ObservableObject {
         var tafsirSize: Double = 18
     }
     static let shared = QuranStore()
-    @Published var data: Data { didSet { if data != oldValue, let d = try? JSONEncoder().encode(data) { UserDefaults.standard.set(d, forKey: "quran") } } }
+    @Published var data: Data { didSet { if data != oldValue { Saver.later(data, "quran"); if data.khatma != oldValue.khatma || data.read != oldValue.read { WatchBridge.shared.push() } } } }
     @Published var hide = Hide.none { didSet { shown = [] } }
     @Published var shown: Set<Int> = []
     @Published var wrong: Set<Int> = []
     @Published var soft: Set<Int> = []        // ملاحظات النطق
+    @Published var focus: Range<Int>?          // كلمات درس اليوم: الباقي يخفت
 
     private init() { data = Tolerant.load("quran", or: Data()) }
 
@@ -43,6 +44,11 @@ final class QuranStore: ObservableObject {
         let k = AppModel.shared.key(Date()); data.read[k, default: 0] += 1; Hifz.shared.seen()
         if var x = data.khatma, p == x.page + 1 { x.page = p; if p == Mushaf.pageCount { x.done += 1; x.page = 0; x.start = Date() }; data.khatma = x }
     }
+    /// قال على الساعة إنه قرأ ورده لين صفحة كذا
+    func readOnWatch(to p: Int, pages n: Int, day: String) {
+        guard var x = data.khatma, p > x.page, p <= Mushaf.pageCount else { return }
+        data.read[day, default: 0] += n; x.page = p; if p == Mushaf.pageCount { x.done += 1; x.page = 0; x.start = Date() }; data.khatma = x
+    }
     var readToday: Int { data.read[AppModel.shared.key(Date())] ?? 0 }
     /// ورد اليوم من الختمة
     var portion: ClosedRange<Int>? {
@@ -56,8 +62,11 @@ final class QuranStore: ObservableObject {
 /// يقرأ إعدادات محفوظة من إصدار أقدم: الحقول الجديدة تاخذ قيمتها الافتراضية
 enum Tolerant {
     static func load<T: Codable>(_ key: String, or d: T) -> T {
-        guard let s = UserDefaults.standard.data(forKey: key), let old = (try? JSONSerialization.jsonObject(with: s)) as? [String: Any],
-              let e = try? JSONEncoder().encode(d), var base = (try? JSONSerialization.jsonObject(with: e)) as? [String: Any] else { return d }
+        guard let s = UserDefaults.standard.data(forKey: key), let old = (try? JSONSerialization.jsonObject(with: s)) as? [String: Any] else { return d }
+        return decode(old, or: d)
+    }
+    static func decode<T: Codable>(_ old: [String: Any], or d: T) -> T {
+        guard let e = try? JSONEncoder().encode(d), var base = (try? JSONSerialization.jsonObject(with: e)) as? [String: Any] else { return d }
         base.merge(old) { $1 }
         guard let m = try? JSONSerialization.data(withJSONObject: base) else { return d }
         return (try? JSONDecoder().decode(T.self, from: m)) ?? d

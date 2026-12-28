@@ -5,7 +5,7 @@ import StoreKit
 @MainActor
 final class Nafis: ObservableObject {
     static let shared = Nafis()
-    static let ids = ["app.kon.misbah.pro.year", "app.kon.misbah.pro.month"]
+    static let ids = ["app.kon.nazm.pro.year", "app.kon.nazm.pro.month"]
     @Published private(set) var products: [Product] = []
     @Published private(set) var owned = false
     @Published var note: String?

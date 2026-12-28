@@ -23,7 +23,7 @@ struct AdhanTexts: Decodable {
 }
 
 enum Notifier {
-    static let refreshID = "app.kon.misbah.refresh"
+    static let refreshID = "app.kon.nazm.refresh"
     private static let limit = 64          // آبل ما تحفظ أكثر من 64 تنبيه مجدول
 
     static func ask() async -> Bool { (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false }
@@ -31,9 +31,7 @@ enum Notifier {
     // MARK: التنبيه الواحد
     struct Item: Equatable { var id: String, kind: AdhanTexts.Kind, salah: Salah, at: Date, title: String, body: String, day: String }
 
-    static func minutes(_ n: Int) -> String {
-        switch n { case 1: return "دقيقة"; case 2: return "دقيقتين"; case 3...10: return "\(n) دقائق"; default: return "\(n) دقيقة" }
-    }
+    static func minutes(_ n: Int) -> String { Fmt.minutes(n) }
     static func friday(_ d: Date, _ tz: TimeZone) -> Bool { var g = Calendar(identifier: .gregorian); g.timeZone = tz; return g.component(.weekday, from: d) == 6 }
     static func number(_ d: Date, _ s: Salah, _ tz: TimeZone) -> Int { Int(((d.timeIntervalSince1970 + Double(tz.secondsFromGMT(for: d))) / 86400).rounded(.down)) * 5 + s.rawValue }
 
@@ -120,6 +118,27 @@ enum Notifier {
             }
         }
 
+        // رفيق الحفظ، ورمضان، وقيام الليل، والزكاة: كل واحد بوقته هو
+        func once(_ id: String, _ kind: String, _ title: String, _ body: String, _ when: Date) {
+            guard when > Date() else { return }
+            let n = UNMutableNotificationContent(); n.title = title; n.body = body; n.sound = .default; n.threadIdentifier = kind; n.userInfo = ["kind": kind]; if kind == "suhoor" || kind == "qiyam" { n.interruptionLevel = .timeSensitive }
+            var g = Calendar(identifier: .gregorian); g.timeZone = p.place.timeZone; var d = g.dateComponents([.year, .month, .day, .hour, .minute], from: when); d.timeZone = p.place.timeZone
+            c.add(UNNotificationRequest(identifier: id, content: n, trigger: UNCalendarNotificationTrigger(dateMatching: d, repeats: false))); used += 1
+        }
+        for r in PlanStore.shared.reminders(p.place.timeZone) {
+            let n = UNMutableNotificationContent(); n.title = r.title; n.body = r.body; n.sound = .default; n.threadIdentifier = "plan"; n.userInfo = ["kind": "plan"]
+            c.add(UNNotificationRequest(identifier: r.id, content: n, trigger: UNCalendarNotificationTrigger(dateMatching: r.at, repeats: false))); used += 1
+        }
+        if Nafis.shared.active, p.notifyQuran || PlanStore.shared.plan?.minute != nil, PlanStore.shared.week().takes > 0 {
+            daily(true, "report", tr("تقرير الحفظ الأسبوعي"), tr("أسبوعك مع القرآن جاهز. شوفه وشاركه مع شيخك."), DateComponents(hour: 20, minute: 0, weekday: 7))
+        }
+        if p.suhoor > 0 {
+            let r = RamadanDays(Date(), tz: p.place.timeZone, shift: p.hijriShift)
+            for d in (r.today ?? 1)..<min(r.count + 1, (r.today ?? 1) + 6) { if let t = DayTimes(r.date(d), place: p.place, method: p.method, hanafi: p.hanafi) { once("suhoor-\(d)", "suhoor", tr("وقت السحور"), tr("باقي \(minutes(p.suhoor)) على أذان الفجر."), t[.fajr].addingTimeInterval(-60 * Double(p.suhoor))) } }
+        }
+        if p.qiyam { for d in 0..<5 { if let n = Night(Date().addingTimeInterval(86400 * Double(d)), p) { once("qiyam-\(d)", "qiyam", tr("الثلث الأخير"), tr("بدأ الثلث الأخير من الليل، والفجر \(Fmt.full(n.end, p.place.timeZone))."), n.last) } } }
+        if let z = SeasonStore.shared.data.paid { once("zakat", "zakat", tr("موعد زكاتك"), tr("مرّت سنة هجرية على آخر زكاة. احسبها من جديد."), Calendar.current.startOfDay(for: ZakatView.next(z)).addingTimeInterval(10 * 3600)) }
+
         let per = (p.notifyPrayers ? (p.remindBefore > 0 ? 10 : 5) : 0) + (p.notifyIqama ? 5 : 0), days = per > 10 ? 4 : (per > 5 ? 6 : 8)
         badge(p, c, days: days); if p.hijriBadge { used += days }
         let all = upcoming(p), take = Array(all.prefix(limit - used))
@@ -166,6 +185,11 @@ final class NotifyDelegate: NSObject, UNUserNotificationCenterDelegate {
                 case "sleep": m.openCategory = Library.shared.category("h28")
                 case "kahf": m.read(ayah: Mushaf.shared.surahs[17].f)
                 case "quran": m.tab = 3
+                case "plan": m.openFeature = .plan
+                case "report": PlanView.report = true; m.openFeature = .plan
+                case "suhoor": m.openFeature = .ramadan
+                case "qiyam": m.openFeature = .qiyam
+                case "zakat": m.openFeature = .zakat
                 default: m.tab = 4
                 }
             }

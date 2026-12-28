@@ -3,7 +3,7 @@ import UIKit
 
 /// الأصوات على خيط لحالها: تجهيز الصوت على خيط الواجهة يعلّقها لحظة، وعلى جهاز بدون سماعة يوقفها دقايق
 final class Sounds: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "app.kon.misbah.sounds", qos: .userInteractive)
+    private let queue = DispatchQueue(label: "app.kon.nazm.sounds", qos: .userInteractive)
     private var all: [String: [AVAudioPlayer]] = [:], turn = 0
     init() {
         queue.async { [self] in

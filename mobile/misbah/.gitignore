@@ -7,3 +7,6 @@ Payload/
 *.log
 shots/
 Misbah/Resources/QCF4/
+Watch/Info.plist
+WatchWidget/Info.plist
+project-nowatch.yml

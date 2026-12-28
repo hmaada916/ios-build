@@ -38,12 +38,12 @@ enum LockFace: String, CaseIterable, Identifiable {
     var dated: Bool { [.dateNext, .date, .day, .number, .twoDate].contains(self) }
     func link(_ d: LockData?) -> URL? {
         switch self {
-        case .date, .day, .number, .today, .moon: return URL(string: "misbah://feature/calendar")
-        case .ramadan: return URL(string: "misbah://feature/ramadan")
-        case .athkar: return URL(string: "misbah://wird")
-        case .dhikr: return URL(string: "misbah://home")
-        case .ayah: return URL(string: d?.verse.a.map { "misbah://ayah/\($0)" } ?? "misbah://home")
-        default: return URL(string: "misbah://prayer")
+        case .date, .day, .number, .today, .moon: return URL(string: "nazm://feature/calendar")
+        case .ramadan: return URL(string: "nazm://feature/ramadan")
+        case .athkar: return URL(string: "nazm://wird")
+        case .dhikr: return URL(string: "nazm://home")
+        case .ayah: return URL(string: d?.verse.a.map { "nazm://ayah/\($0)" } ?? "nazm://home")
+        default: return URL(string: "nazm://prayer")
         }
     }
 }

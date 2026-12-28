@@ -63,8 +63,8 @@ struct TestView: View {
                     }
                     .pickerStyle(.segmented)
                     switch scope {
-                    case .page(let p): line("صفحة \(p)", m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].n)
-                    case .surah(let s): Picker(selection: Binding(get: { s }, set: { scope = .surah($0) })) { ForEach(1...114, id: \.self) { Text(m.surahs[$0 - 1].n).tag($0) } } label: { Text("السورة") }.pickerStyle(.navigationLink)
+                    case .page(let p): line("صفحة \(p)", m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].name)
+                    case .surah(let s): Picker(selection: Binding(get: { s }, set: { scope = .surah($0) })) { ForEach(1...114, id: \.self) { Text(m.surahs[$0 - 1].name).tag($0) } } label: { Text("السورة") }.pickerStyle(.navigationLink)
                     case .juz(let j): Stepper("الجزء \(j)", value: Binding(get: { j }, set: { scope = .juz($0) }), in: 1...30)
                     case .slips: line("الكلمات اللي غلطت فيها", "\(hifz.data.slips.count)")
                     }
@@ -90,7 +90,7 @@ struct TestView: View {
             ScrollView {
                 VStack(spacing: 18) {
                     VStack(spacing: 14) {
-                        HStack { Text("كمّل بعد").font(.subheadline.weight(.medium)).foregroundStyle(.tint); Spacer(); Text(verbatim: m.surahs[m.place(q.ayah).surah - 1].n).font(.subheadline).foregroundStyle(.secondary) }
+                        HStack { Text("كمّل بعد").font(.subheadline.weight(.medium)).foregroundStyle(.tint); Spacer(); Text(verbatim: m.surahs[m.place(q.ayah).surah - 1].name).font(.subheadline).foregroundStyle(.secondary) }
                         Text((q.cue.lowerBound > m.ayahs[q.ayah] ? AttributedString("… ") : AttributedString()) + wordsText(q.cue, ends: true) { _ in .white }).font(.mushaf(25)).lineSpacing(13).multilineTextAlignment(.center).frame(maxWidth: .infinity).fixedSize(horizontal: false, vertical: true)
                         Button { if reciter.ayah != nil { reciter.stop() } else { listener.stop(save: false); replay = true; reciter.play(from: q.ayah, range: q.ayah...q.ayah, times: 1) } } label: { Label(reciter.ayah != nil ? "أوقف" : "اسمعها", systemImage: reciter.ayah != nil ? "stop.fill" : "speaker.wave.2.fill").font(.subheadline) }.quietButton()
                     }

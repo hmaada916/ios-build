@@ -38,7 +38,7 @@ final class Hifz: ObservableObject {
         var mode = Mode.recite
     }
     static let shared = Hifz()
-    @Published var data: Data { didSet { if data != oldValue, let d = try? JSONEncoder().encode(data) { UserDefaults.standard.set(d, forKey: "hifz") } } }
+    @Published var data: Data { didSet { if data != oldValue { Saver.later(data, "hifz") } } }
     private init() { data = Tolerant.load("hifz", or: Data()); if data.hours.count != 24 { data.hours = Array(repeating: 0, count: 24) } }
 
     // MARK: بعد كل جلسة
@@ -63,7 +63,7 @@ final class Hifz: ObservableObject {
                 d.pages["\(p)"] = Self.next(d.pages["\(p)"], bad: bad, of: got.count)
             }
         }
-        data = d; seen()
+        data = d; seen(); PlanStore.shared.hear(r)
     }
     /// مواعيد المراجعة: الصفحة المتقنة تبعد كل مرة لين ثلاثة أشهر، وغلطة وحدة تقرّبها، واللي فيها أخطاء ترجع لك بكرة
     static func next(_ o: Page?, bad: Int, of n: Int, now: Date = Date()) -> Page {
@@ -108,7 +108,7 @@ final class Hifz: ObservableObject {
             let n = due(by: t).count
             if n > 0 { return ("مراجعة اليوم", n == 1 ? "عندك صفحة وحدة حان وقت مراجعتها." : (n == 2 ? "عندك صفحتين حان وقت مراجعتهم." : "عندك \(n) \(n <= 10 ? "صفحات" : "صفحة") حان وقت مراجعتها."), t) }
             if let r = q.portion { return ("ورد الختمة", "وردك اليوم يبدأ من صفحة \(r.lowerBound).", t) }
-            return ("وردك من القرآن", "وقفت عند سورة \(m.surahs[m.place(a).surah - 1].n)، صفحة \(q.data.page).", t)
+            return ("وردك من القرآن", "وقفت عند سورة \(m.surahs[m.place(a).surah - 1].name)، صفحة \(q.data.page).", t)
         }
     }
 
@@ -138,7 +138,7 @@ final class Hifz: ObservableObject {
 }
 
 extension Mushaf {
-    func words(onPage p: Int) -> Range<Int> { pages[p - 1]..<(p < Self.pageCount ? pages[p] : words.count) }
+    func words(onPage p: Int) -> Range<Int> { pages[p - 1]..<(p < Self.pageCount ? pages[p] : Self.wordCount) }
 }
 
 /// تسميع واحد من أوله لآخره

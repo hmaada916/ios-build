@@ -26,7 +26,7 @@ struct KhatmaView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("ورد اليوم").font(.subheadline.weight(.medium)).foregroundStyle(.tint)
                         Text(verbatim: "من صفحة \(r.lowerBound) إلى \(r.upperBound)").font(.title2.bold())
-                        Text("تبدأ من سورة \(Mushaf.shared.surahs[Mushaf.shared.place(Mushaf.shared.ayahs(onPage: r.lowerBound).lowerBound).surah - 1].n)، وتقدر تقسّمها \(per(r.count)) بعد كل صلاة.").font(.subheadline).foregroundStyle(.secondary)
+                        Text("تبدأ من سورة \(Mushaf.shared.surahs[Mushaf.shared.place(Mushaf.shared.ayahs(onPage: r.lowerBound).lowerBound).surah - 1].name)، وتقدر تقسّمها \(per(r.count)) بعد كل صلاة.").font(.subheadline).foregroundStyle(.secondary)
                         Button { model.go(MushafStart(page: r.lowerBound, ayah: nil)) } label: { Text("اقرأ الورد").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
                     }
                     .padding(20).frame(maxWidth: .infinity, alignment: .leading).panel()

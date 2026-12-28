@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """مواضيع البحث بالمعنى: كلمات يكتبها الناس ← آيات الموضوع المعروفة. النص نفسه من المصحف، هنا أرقام بس.
-python3 -I Tools/build_topics.py Misbah/Resources/Quran/mushaf.json Misbah/Resources   (مع --show يطبع النص للمراجعة)"""
+python3 -I Tools/build_topics.py Tools/data/mushaf.json Misbah/Resources   (مع --show يطبع النص للمراجعة)"""
 import json, sys
 T = """بر الوالدين|والدين امي ابوي الام الاب عقوق|17:23-24 31:14-15 46:15 29:8 4:36 19:32 14:41
 الصبر والبلاء|صبر ابتلاء بلاء مصيبه مصايب|2:153 2:155-157 3:200 39:10 11:115 16:127 31:17 21:35

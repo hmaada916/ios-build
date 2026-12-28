@@ -2,18 +2,25 @@ import SwiftUI
 
 /// خزانة الأحجار: كل ميزة حجر، ينوّر اليوم اللي تستخدمه فيه
 enum Feature: String, CaseIterable, Identifiable, Codable {
-    case hifz, test, find, khatma, names, duas, prophet, ruqyah, own, loved, sunan, friday, ramadan, umrah, hajj, adab, calendar, record, cards, voice, times, booklet, lock, icons
+    case plan, hifz, test, find, khatma, names, duas, prophet, ruqyah, own, loved, sunan, friday, ramadan, umrah, hajj, adab, calendar, record, cards, voice, times, booklet, lock, icons, family, qiyam, zakat, hadith, sync, watch
     var id: String { rawValue }
-    static let start: [Feature] = [.khatma, .names, .duas, .own, .calendar, .ruqyah, .umrah, .cards]
+    static let start: [Feature] = [.plan, .khatma, .family, .names, .duas, .hadith, .calendar, .cards]
     static let sections: [(String, [Feature])] = [
-        ("حفظك وتلاوتك", [.hifz, .test, .find]),
-        ("كل يوم", [.khatma, .names, .own, .loved, .sunan, .record]),
+        ("حفظك وتلاوتك", [.plan, .hifz, .test, .find]),
+        ("كل يوم", [.khatma, .family, .hadith, .names, .own, .loved, .sunan, .record]),
         ("أدعية ورقية", [.duas, .prophet, .ruqyah, .adab]),
-        ("مواسم", [.friday, .ramadan, .umrah, .hajj, .calendar]),
-        ("أدواتك", [.cards, .lock, .voice, .times, .booklet, .icons]),
+        ("مواسم", [.ramadan, .qiyam, .zakat, .friday, .umrah, .hajj, .calendar]),
+        ("أدواتك", [.cards, .watch, .lock, .sync, .voice, .times, .booklet, .icons]),
     ]
     private var info: (String, String, Stone) {
         switch self {
+        case .plan: return ("رفيق الحفظ", "target", .turquoise)
+        case .family: return ("ختمة العائلة", "person.3.fill", .amber)
+        case .qiyam: return ("قيام الليل", "moon.zzz.fill", .moon)
+        case .zakat: return ("الزكاة", "scalemass.fill", .amber)
+        case .hadith: return ("الأحاديث", "quote.opening", .agate)
+        case .sync: return ("المزامنة", "arrow.triangle.2.circlepath.icloud.fill", .turquoise)
+        case .watch: return ("ساعة آبل", "applewatch", .moon)
         case .hifz: return ("أخطائي ومراجعتي", "checklist", .turquoise)
         case .test: return ("اختبرني", "questionmark", .amber)
         case .find: return ("وش هالآية؟", "waveform", .lapis)
@@ -40,7 +47,7 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
         case .icons: return ("أيقونة التطبيق", "app.fill", .lapis)
         }
     }
-    var name: String { info.0 }
+    var name: String { tr(data: info.0) }
     var symbol: String { info.1 }
     var stone: Stone { info.2 }
     var premium: Bool { [.hifz, .voice, .times, .booklet].contains(self) }
@@ -84,7 +91,7 @@ struct FeatureHub: View {
                 NafisCard()
                 ForEach(Feature.sections, id: \.0) { t, l in
                     VStack(alignment: .leading, spacing: 16) {
-                        SectionTitle(text: t)
+                        SectionTitle(text: tr(data: t))
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 20) { ForEach(l) { FeatureGem(feature: $0) } }
                     }
                 }
@@ -131,11 +138,18 @@ struct FeatureScreen: View {
         .modifier(SheetLook(dark: true, tint: feature.stone.tint))
         .onAppear { if !model.has("f-" + feature.rawValue) { model.toggle("f-" + feature.rawValue) } }
         // المصحف والأذكار ينفتحون من هنا فوق الميزة نفسها
-        .fullScreenCover(item: $model.innerMushaf) { MushafScreen(start: $0).environmentObject(model).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale) }
+        .fullScreenCover(item: $model.innerMushaf) { MushafScreen(start: $0).environmentObject(model).spoken() }
         .fullScreenCover(item: $model.innerCategory) { c in NavigationStack { ReaderView(category: c, modal: true) }.modifier(SheetLook(dark: true, tint: model.stone.tint)) }
     }
     @ViewBuilder private var content: some View {
         switch feature {
+        case .plan: PlanView()
+        case .family: FamilyView()
+        case .qiyam: QiyamView()
+        case .zakat: ZakatView()
+        case .hadith: HadithView()
+        case .sync: SyncView()
+        case .watch: WatchGuide()
         case .hifz: Locked(text: "كل كلمة تغلط فيها تنحفظ لك لين تتقنها") { HifzView() }
         case .test: TestView()
         case .find: FindView()

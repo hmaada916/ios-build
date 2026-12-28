@@ -78,35 +78,43 @@ final class GemGPU {
         e.endEncoding()
     }
 
-    private var cache: [String: UIImage] = [:]
+    private struct Key: Hashable { let stone: Stone, lit: Bool, size: Int }
+    private var cache: [Key: UIImage] = [:]
+    /// مقاسات ثابتة نرسم عليها، والشاشة تصغّر منها. كذا كل مقاس ينرسم مرة وحدة بدل ما ننتظر المعالج مع كل حجر جديد
+    private static let steps: [CGFloat] = [24, 36, 48, 64, 84, 112, 150, 200, 280, 420]
     /// حجر واحد كصورة ثابتة (للقوائم)
     func image(_ stone: Stone, lit: Bool, size s: CGFloat) -> UIImage? {
-        let size = max(1, s.rounded())        // مقاس صفر (قبل ما تنحسب الشاشة) يقفّل Metal
-        let key = "\(stone.rawValue)-\(lit)-\(Int(size))"
+        let size = Self.steps.first { $0 >= s } ?? 420, key = Key(stone: stone, lit: lit, size: Int(size))
         if let i = cache[key] { return i }
-        guard let device, let queue, pipeline != nil else { return nil }
-        let side = lit ? size * 1.5 : size; let px = Int(side * 3)
-        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: px, height: px, mipmapped: false)
-        td.usage = [.renderTarget, .shaderRead]; td.storageMode = .shared
-        guard let tex = device.makeTexture(descriptor: td), let cb = queue.makeCommandBuffer() else { return nil }
-        let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = tex; pass.colorAttachments[0].loadAction = .clear; pass.colorAttachments[0].storeAction = .store
-        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-        var c = GemCanvas()
-        let r = size * (lit ? 0.36 : 0.46)
-        c.gem(CGPoint(x: side / 2, y: side / 2), r: r, stone.material, lit: lit ? 1 : 0, spin: 0.6, seed: stone.seed, halo: 0.5, reach: side / 2 / r)
-        encode(c.all, size: CGSize(width: side, height: side), scale: 3, pass: pass, buffer: cb)
+        // المقاسات الصغيرة: الخمسة منوّرين ومطفيين بأمر واحد. والكبير واحد واحد، لأنه نادر وثقيل
+        paint(size <= 84 ? Stone.allCases.flatMap { [Key(stone: $0, lit: true, size: Int(size)), Key(stone: $0, lit: false, size: Int(size))] } : [key])
+        return cache[key]
+    }
+    private func paint(_ keys: [Key]) {
+        guard let device, let queue, pipeline != nil, let cb = queue.makeCommandBuffer() else { return }
+        var made: [(Key, MTLTexture, Int)] = []
+        for k in keys where cache[k] == nil {
+            let size = CGFloat(k.size), side = k.lit ? size * 1.5 : size, px = Int(side * 3)
+            let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: px, height: px, mipmapped: false)
+            td.usage = [.renderTarget, .shaderRead]; td.storageMode = .shared
+            guard let tex = device.makeTexture(descriptor: td) else { continue }
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = tex; pass.colorAttachments[0].loadAction = .clear; pass.colorAttachments[0].storeAction = .store
+            pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+            var c = GemCanvas(); let r = size * (k.lit ? 0.36 : 0.46)
+            c.gem(CGPoint(x: side / 2, y: side / 2), r: r, k.stone.material, lit: k.lit ? 1 : 0, spin: 0.6, seed: k.stone.seed, halo: 0.5, reach: side / 2 / r)
+            encode(c.all, size: CGSize(width: side, height: side), scale: 3, pass: pass, buffer: cb); made.append((k, tex, px))
+        }
         cb.commit(); cb.waitUntilCompleted()
-        var bytes = [UInt8](repeating: 0, count: px * px * 4)
-        tex.getBytes(&bytes, bytesPerRow: px * 4, from: MTLRegionMake2D(0, 0, px, px), mipmapLevel: 0)
-        // الهالة مضافة بدون شفافية: نعطيها شفافية عشان تنحفظ صورة صحيحة
-        for i in stride(from: 0, to: bytes.count, by: 4) { bytes[i + 3] = max(bytes[i + 3], bytes[i], bytes[i + 1], bytes[i + 2]) }
         let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
-        guard let ctx = CGContext(data: &bytes, width: px, height: px, bitsPerComponent: 8, bytesPerRow: px * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info),
-              let cg = ctx.makeImage() else { return nil }
-        let img = UIImage(cgImage: cg, scale: 3, orientation: .up)
-        cache[key] = img
-        return img
+        for (k, tex, px) in made {
+            var bytes = [UInt8](repeating: 0, count: px * px * 4)
+            tex.getBytes(&bytes, bytesPerRow: px * 4, from: MTLRegionMake2D(0, 0, px, px), mipmapLevel: 0)
+            // الهالة مضافة بدون شفافية: نعطيها شفافية عشان تنحفظ صورة صحيحة
+            if k.lit { bytes.withUnsafeMutableBufferPointer { b in for i in stride(from: 0, to: b.count, by: 4) { b[i + 3] = max(b[i + 3], b[i], b[i + 1], b[i + 2]) } } }
+            guard let ctx = CGContext(data: &bytes, width: px, height: px, bitsPerComponent: 8, bytesPerRow: px * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info), let cg = ctx.makeImage() else { continue }
+            cache[k] = UIImage(cgImage: cg, scale: 3, orientation: .up)
+        }
     }
 }
 
@@ -170,7 +178,7 @@ struct GemIcon: View {
     var says: String? = nil      // إذا الحجر هو الزر كله: اسمه لقارئ الشاشة
     var body: some View {
         Group {
-            if let i = GemGPU.shared.image(stone, lit: lit, size: size) { Image(uiImage: i) } else { Circle().fill(stone.tint).padding(4) }
+            if let i = GemGPU.shared.image(stone, lit: lit, size: size) { Image(uiImage: i).resizable().interpolation(.high).frame(width: lit ? size * 1.5 : size, height: lit ? size * 1.5 : size) } else { Circle().fill(stone.tint).padding(4) }
         }
         .frame(width: size, height: size)
         .accessibilityElement().accessibilityLabel(says ?? "").accessibilityHidden(says == nil)

@@ -42,6 +42,10 @@ struct SettingsView: View {
                     toggle("اليوم الهجري على الأيقونة", \.hijriBadge)
                     NavigationLink("أيقونة التطبيق") { IconsView().navigationTitle("أيقونة التطبيق") }
                 } header: { Text("شاشة الجوال") } footer: { Text("رقم صغير على أيقونة نَظْم يتبدّل كل ليلة، بدون أي تنبيه.") }
+                Section {
+                    Picker("اللغة", selection: Binding(get: { Lang.chosen }, set: { Lang.chosen = $0; model.refresh(force: true); Notifier.reschedule(model.prefs) })) { Text("حسب الجهاز").tag(Lang?.none); ForEach(Lang.allCases) { Text(verbatim: $0.name).tag(Lang?.some($0)) } }
+                    NavigationLink { SyncView().navigationTitle("المزامنة والنسخ").navigationBarTitleDisplayMode(.inline) } label: { Label("المزامنة والنسخ", systemImage: "arrow.triangle.2.circlepath.icloud") }
+                }
                 Section("القراءة والإحساس") {
                     VStack(alignment: .leading) {
                         Text("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ").font(.dhikr(model.prefs.fontSize)).frame(maxWidth: .infinity)

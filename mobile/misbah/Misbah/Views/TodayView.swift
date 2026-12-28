@@ -11,6 +11,9 @@ struct TodayView: View {
     @State private var card: ShareCard.Content?
     @State private var hub = RootView.shot == "features"
     @ObservedObject private var quran = QuranStore.shared
+    @ObservedObject private var plan = PlanStore.shared
+    /// وضع رمضان: يطلع لحاله من قبله بعشر أيام إلى آخر يوم
+    private var ramadan: RamadanDays? { let x = RamadanDays(model.now, tz: model.prefs.place.timeZone, shift: model.prefs.hijriShift); return x.today != nil || x.until <= 10 ? x : nil }
 
     var body: some View {
         NavigationStack {
@@ -18,7 +21,9 @@ struct TodayView: View {
                 VStack(spacing: 26) {
                     hero
                     VStack(spacing: 26) {
+                        if let x = ramadan { RamadanCard(x: x) }
                         wird
+                        if plan.plan != nil { LessonCard() }
                         if !model.prefs.placeChosen { placeCard }
                         dayStones
                         box
@@ -38,7 +43,7 @@ struct TodayView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $hub) { FeatureHub() }
         }
-        .sheet(isPresented: $settings) { SettingsView().environmentObject(model).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale).preferredColorScheme(.dark).tint(model.stone.tint) }
+        .sheet(isPresented: $settings) { SettingsView().environmentObject(model).spoken().preferredColorScheme(.dark).tint(model.stone.tint) }
         .onAppear {
             scene.calm = calm
             scene.onSelect = { i in shown = Salah(rawValue: i)!; UISelectionFeedbackGenerator().selectionChanged() }
@@ -184,7 +189,7 @@ let left = m.today[shown].timeIntervalSince(m.now)
                 .frame(width: 54, height: 54)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(r == nil ? "تابع قراءتك" : "ورد الختمة اليوم").font(.headline).foregroundStyle(.white)
-                    Text(verbatim: r.map { "من صفحة \($0.lowerBound) إلى \($0.upperBound)" } ?? "سورة \(m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].n)، صفحة \(p)").font(.subheadline).foregroundStyle(.secondary)
+                    Text(verbatim: r.map { "من صفحة \($0.lowerBound) إلى \($0.upperBound)" } ?? "سورة \(m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].name)، صفحة \(p)").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }

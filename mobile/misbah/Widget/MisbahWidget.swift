@@ -47,39 +47,6 @@ struct Fit<C: View>: View {
 /// خيط يمر ورا الأحجار
 struct Cord: View { let stone: Stone; var body: some View { Capsule().fill(LinearGradient(colors: [.clear, stone.tint.opacity(0.75), stone.tint.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)).frame(height: 1.4) } }
 
-/// الودجت يحدد موقعه بنفسه (إذا سمحت للتطبيق بالموقع)، عشان يشتغل مع أي طريقة توقيع بدون App Group.
-/// كذا ودجت يطلبون الموقع بنفس اللحظة، فالكل ينتظر نفس الجواب
-final class Locator: NSObject, CLLocationManagerDelegate {
-    static let shared = Locator()
-    /// ينولد على الخيط الرئيسي (داخل place)، لأن جواب الموقع يرجع على نفس الخيط اللي انولد فيه
-    private lazy var m = CLLocationManager()
-    private var waiting: [(Place) -> Void] = []
-    static var saved: Place { UserDefaults.standard.data(forKey: "place").flatMap { try? JSONDecoder().decode(Place.self, from: $0) } ?? .riyadh }
-    func place(_ f: @escaping (Place) -> Void) {
-        DispatchQueue.main.async { [self] in
-            guard m.isAuthorizedForWidgetUpdates else { return f(Self.saved) }
-            waiting.append(f); guard waiting.count == 1 else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [self] in if !waiting.isEmpty { finish(Self.saved) } }   // إذا ما رد الموقع، ما يعلّق أحد
-            if let l = m.location { return name(l) }
-            m.delegate = self; m.desiredAccuracy = kCLLocationAccuracyKilometer; m.requestLocation()
-        }
-    }
-    private func finish(_ p: Place) { let w = waiting; waiting = []; w.forEach { $0(p) } }
-    private func name(_ l: CLLocation) {
-        let old = Self.saved
-        if UserDefaults.standard.data(forKey: "place") != nil, l.distance(from: CLLocation(latitude: old.lat, longitude: old.lon)) < 3000 { return finish(old) }
-        CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Locale(identifier: "ar")) { marks, _ in
-            let k = marks?.first
-            let p = Place(name: k?.locality ?? k?.administrativeArea ?? "موقعي", lat: l.coordinate.latitude, lon: l.coordinate.longitude,
-                          tz: k?.timeZone?.identifier ?? TimeZone.current.identifier, country: k?.isoCountryCode ?? old.country)
-            if k != nil, let d = try? JSONEncoder().encode(p) { UserDefaults.standard.set(d, forKey: "place") }
-            DispatchQueue.main.async { self.finish(p) }
-        }
-    }
-    func locationManager(_ m: CLLocationManager, didUpdateLocations l: [CLLocation]) { if let x = l.last { name(x) } else { finish(Self.saved) } }
-    func locationManager(_ m: CLLocationManager, didFailWithError e: Error) { finish(Self.saved) }
-}
-
 // MARK: الصلاة القادمة
 
 struct PrayerEntry: TimelineEntry { let date: Date; let place: Place; let moment: Moment? }
@@ -173,7 +140,7 @@ struct PrayerBody: View {
 }
 struct NextPrayer: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "next", provider: PrayerProvider()) { e in PrayerBody(e: e).night(e.moment?.next.stone ?? .amber, at: UnitPoint(x: 0.84, y: 0.16)).widgetURL(URL(string: "misbah://prayer")) }
+        StaticConfiguration(kind: "next", provider: PrayerProvider()) { e in PrayerBody(e: e).night(e.moment?.next.stone ?? .amber, at: UnitPoint(x: 0.84, y: 0.16)).widgetURL(URL(string: "nazm://prayer")) }
             .configurationDisplayName("الصلاة القادمة").description("حجر الصلاة القادمة، ووقتها، والباقي عليها.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
@@ -229,7 +196,7 @@ struct VerseBody: View {
 struct VerseWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "verse", provider: TextProvider()) { e in
-            VerseBody(e: e).night(e.stone, at: UnitPoint(x: 0.5, y: 0.05)).widgetURL(URL(string: e.verse.a.map { "misbah://ayah/\($0)" } ?? "misbah://home"))
+            VerseBody(e: e).night(e.stone, at: UnitPoint(x: 0.5, y: 0.05)).widgetURL(URL(string: e.verse.a.map { "nazm://ayah/\($0)" } ?? "nazm://home"))
         }
         .configurationDisplayName("آية وذكر").description("آية من المصحف، أو ذكر قصير بالمقاس الصغير. يتبدّل كل ست ساعات.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
@@ -248,7 +215,7 @@ struct HijriProvider: TimelineProvider {
             #if PREVIEW
             open = true
             #endif
-            for await x in Transaction.currentEntitlements { if case .verified(let t) = x, t.productID.hasPrefix("app.kon.misbah.nafis"), t.revocationDate == nil { open = true } }
+            for await x in Transaction.currentEntitlements { if case .verified(let t) = x, t.productID.hasPrefix("app.kon.nazm.pro"), t.revocationDate == nil { open = true } }
             let s = Calendar.current.startOfDay(for: Date())
             completion(Timeline(entries: [HijriEntry(date: Date(), open: open)] + (1...3).map { HijriEntry(date: s.addingTimeInterval(86400 * Double($0) + 1), open: open) }, policy: .atEnd))
         }
@@ -298,7 +265,7 @@ struct HijriBody: View {
 }
 struct HijriWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "hijri", provider: HijriProvider()) { e in HijriBody(e: e).night(.lapis, at: UnitPoint(x: 0.5, y: 0.2)).widgetURL(URL(string: "misbah://feature/calendar")) }
+        StaticConfiguration(kind: "hijri", provider: HijriProvider()) { e in HijriBody(e: e).night(.lapis, at: UnitPoint(x: 0.5, y: 0.2)).widgetURL(URL(string: "nazm://feature/calendar")) }
             .configurationDisplayName("التقويم الهجري").description("اليوم الهجري، والشهر كامل بالأيام البيض والمناسبات.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
@@ -385,8 +352,8 @@ struct BeadProvider: TimelineProvider {
                 }
                 if !c.isStale { Text(timerInterval: Date.now...max(Date.now, c.state.to), countsDown: true).font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.white).multilineTextAlignment(.trailing).frame(width: 112) }
             }
-            .padding(.horizontal, 20).padding(.vertical, 15).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale)
-            .activityBackgroundTint(s.night).activitySystemActionForegroundColor(.white).widgetURL(URL(string: "misbah://prayer"))
+            .padding(.horizontal, 20).padding(.vertical, 15).spoken()
+            .activityBackgroundTint(s.night).activitySystemActionForegroundColor(.white).widgetURL(URL(string: "nazm://prayer"))
         } dynamicIsland: { c in
             let s = stone(c.state), clock = Text(timerInterval: Date.now...max(Date.now, c.state.to), countsDown: true)
             return DynamicIsland {
@@ -397,7 +364,7 @@ struct BeadProvider: TimelineProvider {
             } compactLeading: { Gem(stone: s, size: 22) }
             compactTrailing: { clock.monospacedDigit().font(.footnote.weight(.semibold)).foregroundStyle(s.tint).lineLimit(1).minimumScaleFactor(0.7).multilineTextAlignment(.trailing).frame(maxWidth: 60) }
             minimal: { Gem(stone: s, size: 22) }
-            .widgetURL(URL(string: "misbah://prayer")).keylineTint(s.tint)
+            .widgetURL(URL(string: "nazm://prayer")).keylineTint(s.tint)
         }
     }
 }

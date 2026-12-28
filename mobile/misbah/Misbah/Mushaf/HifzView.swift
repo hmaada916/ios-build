@@ -31,7 +31,7 @@ struct HifzView: View {
                     }
                     ForEach(due.prefix(4), id: \.self) { p in
                         Button { go(MushafStart(page: p, ayah: nil, review: true)) } label: {
-                            HStack { Text(verbatim: "صفحة \(p)").foregroundStyle(Color.primary); Text(m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].n).foregroundStyle(.secondary); Spacer(); if let k = hifz.data.pages["\(p)"], k.times > 0 { Text(verbatim: "آخر مرة \(Int((k.score * 100).rounded(.down)))%").font(.subheadline).monospacedDigit().foregroundStyle(.secondary) } }.contentShape(Rectangle())
+                            HStack { Text(verbatim: "صفحة \(p)").foregroundStyle(Color.primary); Text(m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].name).foregroundStyle(.secondary); Spacer(); if let k = hifz.data.pages["\(p)"], k.times > 0 { Text(verbatim: "آخر مرة \(Int((k.score * 100).rounded(.down)))%").font(.subheadline).monospacedDigit().foregroundStyle(.secondary) } }.contentShape(Rectangle())
                         }
                     }
                 }
@@ -58,7 +58,7 @@ struct HifzView: View {
                 Section("آخر التسميع") {
                     ForEach(hifz.data.takes.prefix(8)) { t in
                         HStack {
-                            VStack(alignment: .leading, spacing: 2) { Text(verbatim: "\(m.surahs[m.place(t.from).surah - 1].n)\(t.test ? " · اختبار" : "")").font(.body.weight(.medium)); Text(verbatim: "\(Fmt.weekday(t.at, .current)) \(Fmt.dayMonth(t.at)) · \(t.words) كلمة").font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
+                            VStack(alignment: .leading, spacing: 2) { Text(verbatim: "\(m.surahs[m.place(t.from).surah - 1].name)\(t.test ? " · اختبار" : "")").font(.body.weight(.medium)); Text(verbatim: "\(Fmt.weekday(t.at, .current)) \(Fmt.dayMonth(t.at)) · \(t.words) كلمة").font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
                             Spacer()
                             Text(verbatim: "\(t.words == 0 ? 0 : max(0, 100 - t.slips * 100 / t.words))%").font(.system(.title3, design: .rounded).weight(.semibold)).monospacedDigit().foregroundStyle(.tint)
                         }
@@ -123,7 +123,7 @@ struct KnownSurahs: View {
             List((1...114).reversed().filter { q.isEmpty || Library.plain(Mushaf.shared.surahs[$0 - 1].n).contains(Library.plain(q)) }, id: \.self) { s in
                 let on = hifz.has(surah: s)
                 Button { UISelectionFeedbackGenerator().selectionChanged(); on ? hifz.remove(surah: s) : hifz.add(surah: s) } label: {
-                    HStack(spacing: 14) { GemIcon(stone: .turquoise, lit: on, size: on ? 46 : 34).frame(width: 36, height: 36); Text(Mushaf.shared.surahs[s - 1].n).font(.body.weight(on ? .semibold : .regular)).foregroundStyle(Color.primary); Spacer() }.contentShape(Rectangle())
+                    HStack(spacing: 14) { GemIcon(stone: .turquoise, lit: on, size: on ? 46 : 34).frame(width: 36, height: 36); Text(Mushaf.shared.surahs[s - 1].name).font(.body.weight(on ? .semibold : .regular)).foregroundStyle(Color.primary); Spacer() }.contentShape(Rectangle())
                 }
                 .accessibilityAddTraits(on ? .isSelected : []).row()
             }

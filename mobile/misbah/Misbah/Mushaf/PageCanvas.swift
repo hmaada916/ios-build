@@ -11,6 +11,7 @@ struct PageLook: Equatable {
     var wrong: Set<Int> = []                 // كلمات انقرت غلط
     var soft: Set<Int> = []                  // كلمات عليها ملاحظة نطق
     static let red = UIColor(red: 1, green: 0.42, blue: 0.36, alpha: 1), gold = UIColor(red: 0.93, green: 0.62, blue: 0.12, alpha: 1)
+    var focus: Range<Int>?                   // كلمات الدرس، واللي حولها خافت
     var bare = false                         // الأدوات ظاهرة: بدون الترويسة ورقم الصفحة
 }
 
@@ -54,6 +55,8 @@ final class PageCanvas: UIView {
             case .text:
                 let base = r.y + l.baseline
                 for tok in l.toks[r.toks] {
+                    let dim = k.focus.map { f in tok.kind == .word ? !f.contains(tok.ref) : !(tok.kind == .end && f.contains(m.ayahs[tok.ref])) } ?? false
+                    if dim { c.saveGState(); c.setAlpha(0.26) }; defer { if dim { c.restoreGState() } }
                     if hidden(tok, k) {
                         let f = CGRect(x: tok.x + 2, y: r.y - l.em * 0.16, width: max(6, tok.w - 5), height: l.em * 0.42)
                         c.addPath(CGPath(roundedRect: f, cornerWidth: min(f.width, f.height) / 2, cornerHeight: f.height / 2, transform: nil)); c.setFillColor(t.soft.cgColor); c.fillPath(); continue

@@ -55,8 +55,9 @@ struct ReaderView: View {
         .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) { ShareItem(text: share ?? "").presentationDetents([.medium, .large]) }
         .sheet(item: $card) { CardMaker(content: $0).modifier(SheetLook(dark: true, tint: model.stone.tint)) }
         .sheet(isPresented: $pay) { NafisView().modifier(SheetLook(dark: true, tint: model.stone.tint)) }
-        .fullScreenCover(item: $mushaf) { MushafScreen(start: $0).environmentObject(model).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale) }
+        .fullScreenCover(item: $mushaf) { MushafScreen(start: $0).environmentObject(model).spoken() }
         .onAppear {
+            if category.i.indices.contains(model.openAt) { index = model.openAt }; model.openAt = 0
             UIApplicationIdle.hold(true)
             scene.material = model.stone.material; solo.material = model.stone.material; Feel.shared.ready()
             scene.onCount = { n in counted(n) }

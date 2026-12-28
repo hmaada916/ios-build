@@ -1,7 +1,11 @@
 import UIKit
 import CoreText
 
-struct SurahInfo: Decodable { let n: String, d: String, m: Bool, f: Int, c: Int }
+struct SurahInfo: Decodable {
+    let n: String, d: String, e: String, m: Bool, f: Int, c: Int
+    /// اسمها بلغة الواجهة
+    var name: String { Lang.en ? e : n }
+}
 
 /// سطر بصفحة المصحف كما هو بالطبعة: كلمات (كل كلمة حرف واحد بخط الصفحة)، أو إطار سورة، أو بسملة
 struct GlyphLine {
@@ -13,32 +17,37 @@ struct GlyphLine {
 }
 struct GlyphPage { let font: Int; let lines: [GlyphLine] }
 
-/// المصحف كامل على الجهاز: 77432 كلمة، 6236 آية، 604 صفحات
+/// المصحف كامل على الجهاز: 77432 كلمة، 6236 آية، 604 صفحات.
+/// الفهرس (الصفحات والسور) خفيف وينقرا فورًا، والنص وحروف الصفحات تنقرا أول ما تحتاجها شاشة
 final class Mushaf: @unchecked Sendable {
     static let shared = Mushaf()
     static let pageCount = 604
-    let words: [String], plain: [String]
+    static let wordCount = 77432
     let pages: [Int], ayahs: [Int], juz: [Int], rub: [Int], sajda: Set<Int>
     let surahs: [SurahInfo]
-    let kinds: [[Character]], lineWords: [Int]
     private let firsts: [Int]
-    let glyphs: [GlyphPage]
 
-    private struct File: Decodable {
-        let w: String, p: String
-        let lines: [Int], pages: [Int], ayahs: [Int], juz: [Int], rub: [Int], sajda: [Int]
-        let kinds: [String]; let surahs: [SurahInfo]
-    }
+    private struct Index: Decodable { let pages: [Int], ayahs: [Int], juz: [Int], rub: [Int], sajda: [Int]; let surahs: [SurahInfo] }
     private init() {
-        guard let u = Bundle.main.url(forResource: "mushaf", withExtension: "json"), let d = try? Data(contentsOf: u), let f = try? JSONDecoder().decode(File.self, from: d) else {
-            fatalError("mushaf.json")
-        }
-        words = f.w.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        plain = f.p.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        pages = f.pages; ayahs = f.ayahs + [words.count]; juz = f.juz; rub = f.rub; sajda = Set(f.sajda); surahs = f.surahs; firsts = f.surahs.map(\.f)
-        kinds = f.kinds.map(Array.init); lineWords = f.lines
-        glyphs = Self.loadGlyphs()
+        guard let u = Bundle.main.url(forResource: "mushaf-index", withExtension: "json"), let d = try? Data(contentsOf: u), let f = try? JSONDecoder().decode(Index.self, from: d) else { fatalError("mushaf-index.json") }
+        pages = f.pages; ayahs = f.ayahs + [Self.wordCount]; juz = f.juz; rub = f.rub; sajda = Set(f.sajda); surahs = f.surahs; firsts = f.surahs.map(\.f)
     }
+
+    // MARK: النص
+    private struct Text { var words: [String] = [], plain: [String] = [], kinds: [[Character]] = [], lineWords: [Int] = [] }
+    /// static let: ينقرا مرة وحدة بس، ومن أي خيط
+    private static let text: Text = {
+        guard let u = Bundle.main.url(forResource: "mushaf-text", withExtension: "txt"), let d = try? Data(contentsOf: u) else { fatalError("mushaf-text.txt") }
+        let p = d.split(separator: 0, omittingEmptySubsequences: false)
+        func lines(_ x: Data) -> [String] { x.split(separator: 10, omittingEmptySubsequences: false).map { String(decoding: $0, as: UTF8.self) } }
+        return Text(words: lines(p[0]), plain: lines(p[1]), kinds: lines(p[2]).map(Array.init), lineWords: lines(p[3]).compactMap { Int($0) })
+    }()
+    private static let shapes = loadGlyphs()
+    var words: [String] { Self.text.words }
+    var plain: [String] { Self.text.plain }
+    var kinds: [[Character]] { Self.text.kinds }
+    var lineWords: [Int] { Self.text.lineWords }
+    var glyphs: [GlyphPage] { Self.shapes }
     private static func loadGlyphs() -> [GlyphPage] {
         guard let u = Bundle.main.url(forResource: "qcf4", withExtension: "json"), let d = try? Data(contentsOf: u),
               let a = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]] else { return [] }
@@ -72,18 +81,23 @@ final class Mushaf: @unchecked Sendable {
     func juz(ofAyah a: Int) -> Int { Self.last(juz, notAfter: a) + 1 }
     func words(ofAyah a: Int) -> Range<Int> { ayahs[a]..<ayahs[a + 1] }
     func ayahs(onPage p: Int) -> ClosedRange<Int> {
-        let end = p < Self.pageCount ? pages[p] : words.count
+        let end = p < Self.pageCount ? pages[p] : Self.wordCount
         return ayah(ofWord: pages[p - 1])...ayah(ofWord: end - 1)
     }
     func firstPage(ofSurah s: Int) -> Int { page(ofAyah: surahs[s - 1].f) }
     func text(_ a: Int) -> String { words[words(ofAyah: a)].joined(separator: " ") }
-    func name(_ a: Int) -> String { let p = place(a); return "سورة \(surahs[p.surah - 1].n)، الآية \(p.ayah)" }
+    func title(_ s: Int) -> String { surahs[s - 1].name }
+    /// اسم سورة أول آية بالصفحة
+    func title(page p: Int) -> String { title(place(ayahs(onPage: p).lowerBound).surah) }
+    func name(_ a: Int) -> String { let p = place(a); return tr("سورة \(title(p.surah))، الآية \(p.ayah)") }
+    /// للنسخ والمشاركة: عربي دايمًا
     func quote(_ a: Int) -> String { let p = place(a); return "\(text(a)) ﴿\(Self.arabic(p.ayah))﴾\nسورة \(surahs[p.surah - 1].n)" }
     static func arabic(_ n: Int) -> String { String(String(n).map { c in Character(UnicodeScalar(0x660 + UInt32(c.wholeNumberValue ?? 0))!) }) }
 
     // MARK: البحث
     private static let ayahPlain: [String] = { let m = Mushaf.shared; return (0..<6236).map { Library.plain(m.plain[m.words(ofAyah: $0)].joined(separator: " ")) } }()
-    static func warm() { _ = ayahPlain; _ = QuranFonts.available }
+    /// بعد ما تطلع أول شاشة: نجهّز المصحف بهدوء عشان ينفتح على طول
+    static func warm() { _ = text; _ = shapes; _ = QuranFonts.available; _ = ayahPlain }
     func search(_ q: String, limit: Int = 200) -> [Int] {
         let p = Library.plain(q.trimmingCharacters(in: .whitespacesAndNewlines))
         guard p.count > 1 else { return [] }

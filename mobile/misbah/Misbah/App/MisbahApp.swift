@@ -4,18 +4,25 @@ import SwiftUI
 struct MisbahApp: App {
     @StateObject private var model = AppModel.shared
     @Environment(\.scenePhase) private var phase
+    @AppStorage("lang") private var lang = ""
+    @State private var copy: Backup.Copy?
     init() { NotifyDelegate.shared.start() }      // قبل ما يخلص الإطلاق، عشان التنبيه اللي فتح التطبيق يوصل
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(model)
-                .environment(\.layoutDirection, .rightToLeft)
-                .environment(\.locale, Fmt.locale)
+                .id(lang)                       // اللغة تبدّلت: كل الشاشات تنرسم من جديد باتجاهها
+                .spoken()
                 .preferredColorScheme(.dark)
                 .tint(model.stone.tint)
-                .onChange(of: phase) { p in if p == .active { model.becameActive() } else if p == .background { Notifier.planRefresh(); if model.prefs.notifyQuran { Notifier.reschedule(model.prefs) } } }
+                .onChange(of: phase) { p in
+                    if p == .active { model.becameActive() } else { Saver.flush(wait: true) }
+                    if p == .background { Notifier.planRefresh(); if model.prefs.notifyQuran || PlanStore.shared.plan != nil { Notifier.reschedule(model.prefs) }; Sync.shared.leaving() }
+                }
+                .modifier(RestoreAsk(copy: $copy))
                 .onOpenURL { u in
+                    if u.isFileURL { copy = Backup.read(u); return }
                     let a = u.pathComponents.last.flatMap(Int.init)
                     model.show {
                         switch u.host {
@@ -24,12 +31,13 @@ struct MisbahApp: App {
                         case "wird": model.tab = 0; model.openCategory = model.suggested
                         case "ayah": if let a, (0..<6236).contains(a) { model.read(ayah: a) }
                         case "mushaf": model.openMushaf = MushafStart(page: QuranStore.shared.data.page, ayah: nil)
+                        case "join": if let c = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "c" })?.value { model.openFeature = .family; FamilyStore.shared.receive(c) }
                         case "feature": model.openFeature = Feature(rawValue: u.lastPathComponent)
                         default: model.tab = 0
                         }
                     }
                 }
-                .onAppear { Task.detached(priority: .utility) { Mushaf.warm() } }
+                .onAppear { Sync.shared.start(); WatchBridge.shared.start(); Task.detached(priority: .utility) { Mushaf.warm() } }
         }
         .backgroundTask(.appRefresh(Notifier.refreshID)) { await MainActor.run { Notifier.reschedule(AppModel.shared.prefs); Notifier.planRefresh() } }
     }
@@ -47,10 +55,10 @@ struct RootView: View {
         }
         .fullScreenCover(item: $model.openCategory) { c in
             NavigationStack { ReaderView(category: c, modal: true) }
-                .environmentObject(model).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale)
+                .environmentObject(model).spoken()
                 .preferredColorScheme(.dark).tint(model.stone.tint)
         }
-        .fullScreenCover(item: $model.openMushaf) { MushafScreen(start: $0).environmentObject(model).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Fmt.locale) }
+        .fullScreenCover(item: $model.openMushaf) { MushafScreen(start: $0).environmentObject(model).spoken() }
         .fullScreenCover(item: $model.openFeature) { FeatureScreen(feature: $0).environmentObject(model) }
         .sheet(isPresented: $model.paywall) { NafisView().modifier(SheetLook(dark: true, tint: model.stone.tint)) }
         .onAppear(perform: route)
@@ -73,6 +81,8 @@ struct RootView: View {
         case "paywall": model.paywall = true
         case "live": model.prefs.live = true; model.refresh()
         case "prayer", "qibla", "alerts": model.tab = 4
+        case "report": model.openFeature = .plan
+        case "lesson": model.openMushaf = PlanStore.shared.plan?.open.map { MushafStart(page: Mushaf.shared.page(ofAyah: $0.from), ayah: $0.from, lesson: $0.id) }
         case "test-ask", "test-voice", "test-result": model.openFeature = .test
         case "splash": DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             guard let v = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController() else { return }

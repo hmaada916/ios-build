@@ -228,51 +228,6 @@ struct CounterView: View {
     private func tap() { guard n < 7 else { return }; n += 1; ring.fill(n); Feel.shared.milestone(model.prefs); if n == 7 { Feel.shared.done(model.prefs) } }
 }
 
-// MARK: رمضان
-struct RamadanView: View {
-    @EnvironmentObject private var model: AppModel
-    private var info: (days: Int, year: Int, today: Int?) {
-        var h = Calendar(identifier: .islamicUmmAlQura); h.timeZone = model.prefs.place.timeZone
-        let d = model.now.addingTimeInterval(86400 * Double(model.prefs.hijriShift)), c = h.dateComponents([.year, .month, .day], from: d)
-        if c.month == 9 { return (0, c.year!, c.day) }
-        return (Occasion.upcoming(model.now, model.prefs.place.timeZone).first { $0.name == "رمضان" }?.days ?? 0, c.month! < 9 ? c.year! : c.year! + 1, nil)
-    }
-    var body: some View {
-        let x = info
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                VStack(spacing: 6) {
-                    GemIcon(stone: .lapis, lit: true, size: 170).frame(height: 160)
-                    Text(x.today == nil ? "\(x.days)" : "\(x.today!)").font(.system(size: 72, weight: .semibold, design: .rounded)).monospacedDigit()
-                    Text(x.today == nil ? "يوم على رمضان \(String(x.year))" : "رمضان \(String(x.year))").font(.title3).foregroundStyle(.secondary)
-                    if x.today != nil, let m = model.moment {
-                        HStack(spacing: 28) { time("الإمساك والفجر", m.today[.fajr]); time("الإفطار", m.today[.maghrib]) }.padding(.top, 14)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack { Text("صيامك").font(.title3.bold()); Spacer(); Text(verbatim: "\(model.prefs.fasted.filter { $0.hasPrefix("\(x.year)-") }.count) من 30").monospacedDigit().foregroundStyle(.secondary) }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 6), spacing: 6) {
-                        ForEach(1...30, id: \.self) { d in
-                            let k = "\(x.year)-\(d)", on = model.prefs.fasted.contains(k)
-                            Button { if on { model.prefs.fasted.remove(k) } else { model.prefs.fasted.insert(k); Feel.shared.bead(model.prefs) } } label: {
-                                ZStack { GemIcon(stone: .lapis, lit: on, size: on ? 60 : 44); Text("\(d)").font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 2) }.frame(height: 50).frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(Press()).accessibilityLabel("يوم \(d)").accessibilityAddTraits(on ? .isSelected : [])
-                        }
-                    }
-                    Text("اضغط يومك إذا صمته، والأيام اللي ما نوّرت تعرف إن عليك قضاءها.").font(.footnote).foregroundStyle(.secondary)
-                }
-                .padding(18).panel()
-                if let g = Library.shared.guides.first(where: { $0.id == "ramadan" }) { GuideBody(guide: g, stone: .lapis) }
-            }
-            .padding(20)
-        }
-        .background(Backdrop(stone: .lapis, center: .top, strength: 1.3))
-    }
-    private func time(_ t: String, _ d: Date) -> some View { VStack(spacing: 2) { Text(Fmt.full(d, model.prefs.place.timeZone)).font(.title2.weight(.semibold)).monospacedDigit(); Text(t).font(.footnote).foregroundStyle(.secondary) } }
-}
-
 // MARK: التقويم
 struct CalendarView: View {
     @EnvironmentObject private var model: AppModel

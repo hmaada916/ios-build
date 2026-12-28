@@ -233,11 +233,13 @@ struct SessionSheet: View {
                     if let a = w.first, let z = w.last { Text(verbatim: m.page(ofWord: a) == m.page(ofWord: z) ? "\(m.name(m.ayah(ofWord: a))) · صفحة \(m.page(ofWord: a))" : "من صفحة \(m.page(ofWord: a)) إلى \(m.page(ofWord: z))").font(.subheadline).foregroundStyle(.secondary) }
                 }
                 RecitalStats(r: r)
+                if let v = PlanStore.shared.verdict, v.id == r.began { VerdictCard(v: v.v) }
                 if !l.isEmpty { VStack(spacing: 16) { ForEach(l, id: \.key) { SlipRow(word: $0.key, hit: $0.value) } }.padding(18).panel() }
                 if l.contains(where: { $0.value.kind == .tajweed }) { Text("ملاحظات النطق للتدريب، وما تغني عن القراءة على شيخ.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+                if Nafis.shared.active { ShareReport(kind: .take(r)) }
                 HStack(spacing: 12) {
                     Button { dismiss(); again() } label: { Label("سمّع مرة ثانية", systemImage: "arrow.counterclockwise").font(.headline) }.quietButton()
-                    Button { dismiss() } label: { Text("تم").font(.headline).foregroundStyle(.black).padding(.horizontal, 18) }.mainButton()
+                    Button { dismiss() } label: { Text("تم").font(.headline).padding(.horizontal, 18) }.quietButton()
                 }
                 .padding(.top, 4)
             }

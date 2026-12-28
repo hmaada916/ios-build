@@ -210,6 +210,7 @@ final class SoloScene: GemScene {
 final class RingScene: GemScene {
     let n: Int
     var filled = 0
+    var levels: [CGFloat]? { didSet { wake() } }     // نور كل حجر لحاله، بدل اللي قبله
     var materials: [GemMaterial] { didSet { wake() } }
     var idle: CGFloat = 0                  // دوران هادي لحاله
     var tilt: CGFloat = 0.36
@@ -244,8 +245,8 @@ final class RingScene: GemScene {
         for i in 0..<96 { let a = CGFloat(i) / 96 * 2 * .pi, k = (sin(a) + 1) / 2; c.cord(at(a), at(a + 0.07), width: 1 + k, materials[0], alpha: 0.35 + 0.65 * k) }
         let all = (0..<n).map { i -> (Int, CGFloat) in (i, CGFloat(i) * slot - turn.x + .pi / 2) }.sorted { sin($0.1) < sin($1.1) }
         for (i, a) in all {
-            let k = (sin(a) + 1) / 2, on = i < filled
-            var lit: CGFloat = on ? 0.55 + 0.4 * k : 0; if i == filled - 1 { lit += flash.x * 0.6 }
+            let k = (sin(a) + 1) / 2, on = i < filled, part = levels.map { $0[i % $0.count] }
+            var lit: CGFloat = part.map { $0 <= 0 ? 0 : 0.18 + (0.37 + 0.4 * k) * $0 } ?? (on ? 0.55 + 0.4 * k : 0); if levels == nil, i == filled - 1 { lit += flash.x * 0.6 }
             c.gem(at(a), r: base * (0.55 + 0.45 * k), materials[i % materials.count], lit: lit, spin: a * 1.6 + CGFloat(i), seed: i + 3, alpha: 0.45 + 0.55 * k, halo: 0.45)
         }
     }

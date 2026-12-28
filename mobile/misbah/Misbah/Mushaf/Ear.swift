@@ -5,7 +5,7 @@ import Tilawa
 final class Ear: @unchecked Sendable {
     enum Fault: Error { case denied, silent }
     private static let rate = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!
-    private let engine = AVAudioEngine(), queue = DispatchQueue(label: "app.kon.misbah.ear"), lock = NSLock()
+    private let engine = AVAudioEngine(), queue = DispatchQueue(label: "app.kon.nazm.ear"), lock = NSLock()
     private var observers: [NSObjectProtocol] = [], running = false, closed = false       // على queue
     private var converter: AVAudioConverter?                                               // على خيط الصوت
     private var session: TilawaSession?, kept: [Float]?, deaf = 0.0                        // ورا القفل

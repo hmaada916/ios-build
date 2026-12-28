@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: Tools/fetch_fonts.sh && brew install -q xcodegen && xcodegen generate -q && xcodebuild -version
+      - run: Tools/fetch_fonts.sh && brew install -q xcodegen && Tools/gen.sh && xcodebuild -version
       - name: Boot the simulator while building
         run: xcrun simctl boot "$(xcrun simctl list devices available | grep -E '^ *iPhone 18 Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')" || true
       - name: Simulator build
@@ -39,7 +39,7 @@ jobs:
       # only = none: الاختبارات بس
       - name: App and location for the tests only
         if: inputs.only == 'none'
-        run: xcrun simctl bootstatus booted -b >/dev/null; xcrun simctl install booted build/dd/Build/Products/Debug-iphonesimulator/Misbah.app; xcrun simctl privacy booted grant location app.kon.misbah
+        run: xcrun simctl bootstatus booted -b >/dev/null; xcrun simctl install booted build/dd/Build/Products/Debug-iphonesimulator/Misbah.app; xcrun simctl privacy booted grant location app.kon.nazm
       - name: Screenshots iOS 27
         if: inputs.only != 'none'
         run: Tools/shots.sh build/dd/Build/Products/Debug-iphonesimulator/Misbah.app shots "iPhone 18 Pro"
@@ -68,7 +68,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: Tools/fetch_fonts.sh && brew install -q xcodegen && xcodegen generate -q
+      - run: Tools/fetch_fonts.sh && brew install -q xcodegen && Tools/gen.sh
       - name: Archive (unsigned)
         run: |
           if ! xcodebuild -project Misbah.xcodeproj -scheme Misbah -configuration Release -destination 'generic/platform=iOS' \
@@ -76,9 +76,9 @@ jobs:
             grep -E "error:" build.log | sort -u || tail -50 build.log; exit 1
           fi
           APP=build/App.xcarchive/Products/Applications/Misbah.app
-          test -d "$APP/PlugIns/MisbahWidget.appex"; for f in athkar.json extra.json adhan.json topics.json daily.json mushaf.json qcf4.json tafsir.json UthmanicHafs.ttf Amiri-Bold.ttf bead.wav; do test -f "$APP/$f"; done; for f in NazmLock-Light NazmLock-Regular NazmLock-SemiBold; do test -f "$APP/PlugIns/MisbahWidget.appex/$f.ttf"; done; test "$(ls "$APP" | grep -c woff2)" = 48
+          test -d "$APP/PlugIns/MisbahWidget.appex"; test -f "$APP/Watch/NazmWatch.app/watch.json"; test -d "$APP/Watch/NazmWatch.app/PlugIns/NazmWatchWidget.appex"; for f in athkar.json extra.json adhan.json topics.json daily.json hadith.json sense.bin synonyms.txt mushaf-index.json mushaf-text.txt qcf4.json tafsir.json UthmanicHafs.ttf Amiri-Bold.ttf bead.wav; do test -f "$APP/$f"; done; for f in NazmLock-Light NazmLock-Regular NazmLock-SemiBold; do test -f "$APP/PlugIns/MisbahWidget.appex/$f.ttf"; done; test "$(ls "$APP" | grep -c woff2)" = 48
           lipo -info "$APP/Misbah"; /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist"
-          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/ && zip -qry Misbah.ipa Payload && ls -la Misbah.ipa
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/ && zip -qry Misbah.ipa Payload && ls -la Misbah.ipa && find Payload -name "*.app" -o -name "*.appex" | xargs du -sh
       - uses: actions/upload-artifact@v4
         with: { name: Nazm-unsigned, path: mobile/misbah/Misbah.ipa, retention-days: 3 }
       - name: Push IPA to ipa-builds branch
@@ -104,7 +104,7 @@ jobs:
         env: { XC: "${{ matrix.xcode }}", DEV: "${{ matrix.device }}", RT: "${{ matrix.runtime }}" }
         run: |
           [ -z "$XC" ] || sudo xcode-select -s "$XC"
-          Tools/fetch_fonts.sh && brew install -q xcodegen && xcodegen generate -q && xcodebuild -version
+          Tools/fetch_fonts.sh && brew install -q xcodegen && WATCH=no Tools/gen.sh && xcodebuild -version
           ID=$(xcrun simctl list devices "$RT" available | grep -F "$DEV (" | head -1 | grep -oE '[0-9A-F-]{36}' || true)
           [ -n "$ID" ] || ID=$(xcrun simctl create MisbahTest "$DEV" "$(xcrun simctl list runtimes | grep -F "$RT" | grep -oE 'com.apple.CoreSimulator.SimRuntime[^ ]*')")
           echo "UDID=$ID" >> "$GITHUB_ENV"; echo "device $ID"

@@ -11,24 +11,24 @@ for DEV in "$@"; do
   xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   LIMIT=240 xcrun simctl install "$ID" "$APP"
   command xcrun simctl spawn "$ID" log stream --predicate 'process == "Misbah" AND eventMessage CONTAINS "MISBAH"' > "$OUT/log-${DEV// /}.txt" 2>&1 & LOG=$!
-  xcrun simctl privacy "$ID" grant location app.kon.misbah
+  xcrun simctl privacy "$ID" grant location app.kon.nazm
   shot() { # اسم شاشة وقت تصنيف رقم
     [ -z "${ONLY:-}" ] || [[ "$1" =~ ^($ONLY) ]] || return 0
     local L="$OUT/log-${DEV// /}.txt" n; n=$(grep -c "MISBAH ready" "$L")
     ( export SIMCTL_CHILD_MISBAH_SHOT="$2" SIMCTL_CHILD_MISBAH_NOW="$3" SIMCTL_CHILD_MISBAH_CAT="${4:-morning}"; [ -z "${5:-}" ] || export SIMCTL_CHILD_MISBAH_INDEX="$5"
-      xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null )
+      xcrun simctl launch --terminate-running-process "$ID" app.kon.nazm >/dev/null )
     for _ in $(seq 80); do [ "$(grep -c "MISBAH ready" "$L")" -gt "$n" ] && break; sleep 0.5; done
     [ "$(grep -c "MISBAH ready" "$L")" -gt "$n" ] || { echo "error: HANG $1"; sample Misbah 2 -file "$OUT/hang-$1.txt" >/dev/null 2>&1; }
     sleep "${WAIT:-3.5}"; [ -z "${UNTIL:-}" ] || for _ in $(seq "${TRIES:-18}"); do grep -qE "$UNTIL" "$OUT/log-${DEV// /}.txt" && break; sleep 5; done
     xcrun simctl io "$ID" screenshot "$OUT/${DEV// /}-$1.png" >/dev/null 2>&1; echo "$1 $((SECONDS-T0))s"
-    local up; up="$(xcrun simctl spawn "$ID" launchctl list)"; [[ "$up" == *"UIKitApplication:app.kon.misbah["* ]] || echo "error: CRASH $1"
+    local up; up="$(xcrun simctl spawn "$ID" launchctl list)"; [[ "$up" == *"UIKitApplication:app.kon.nazm["* ]] || echo "error: CRASH $1"
   }
   export SIMCTL_CHILD_MISBAH_NAFIS=1 SIMCTL_CHILD_MISBAH_DEMO=1
   A=2026-12-27T13:20:00Z; I=2026-12-27T17:30:00Z; F=2026-12-27T03:10:00Z; M=2026-12-27T15:10:00Z; D=2026-12-27T10:00:00Z
   # أول ما ينفتح التطبيق: فيديو قصير، عشان نشوف اللون من أول إطار
   if [ -z "${ONLY:-}" ] || [[ "00-launch" =~ ^($ONLY) ]]; then
     command xcrun simctl io "$ID" recordVideo --codec h264 --force "$OUT/00-launch.mp4" >/dev/null 2>&1 & V=$!; sleep 3
-    for n in "$I" "$F"; do SIMCTL_CHILD_MISBAH_SHOT=today SIMCTL_CHILD_MISBAH_NOW="$n" xcrun simctl launch --terminate-running-process "$ID" app.kon.misbah >/dev/null; sleep 4; done
+    for n in "$I" "$F"; do SIMCTL_CHILD_MISBAH_SHOT=today SIMCTL_CHILD_MISBAH_NOW="$n" xcrun simctl launch --terminate-running-process "$ID" app.kon.nazm >/dev/null; sleep 4; done
     kill -INT $V; for _ in $(seq 15); do kill -0 $V 2>/dev/null || break; sleep 1; done; kill -9 $V 2>/dev/null; ls -la "$OUT/00-launch.mp4"
   fi
   WAIT=12 shot 01-today today $A

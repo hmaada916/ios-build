@@ -19,7 +19,7 @@ struct QuranView: View {
                 PagePeek(page: p, theme: store.theme, stone: model.stone) { model.go(MushafStart(page: p, ayah: nil)) }.frame(width: 150, height: 252)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(p == 1 && store.data.read.isEmpty ? "ابدأ القراءة" : "وقفت هنا").font(.subheadline.weight(.medium)).foregroundStyle(model.stone.tint)
-                    Text("سورة \(m.surahs[m.place(a).surah - 1].n)").font(.title.bold()).lineLimit(2).minimumScaleFactor(0.7)
+                    Text("سورة \(m.surahs[m.place(a).surah - 1].name)").font(.title.bold()).lineLimit(2).minimumScaleFactor(0.7)
                     Text(verbatim: "صفحة \(p)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                     Text(verbatim: "الجزء \(m.juz(ofAyah: a))").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                     Button { model.go(MushafStart(page: p, ayah: nil)) } label: { Text("اقرأ").font(.headline).foregroundStyle(.black).padding(.horizontal, 12) }.mainButton().padding(.top, 10)
@@ -40,6 +40,7 @@ struct QuranView: View {
                 .padding(14).panel(22)
             }
             .buttonStyle(Press())
+            LessonCard()
             HStack(spacing: 6) { FeatureGem(feature: .find); FeatureGem(feature: .test); FeatureGem(feature: .hifz) }.padding(.top, 6)
         }
         .padding(.vertical, 6)
@@ -95,7 +96,7 @@ struct QuranIndex: View {
 
     private var surahs: [Int] {
         let p = Library.plain(q.trimmingCharacters(in: .whitespaces))
-        return p.isEmpty ? Array(1...114) : (1...114).filter { Library.plain(m.surahs[$0 - 1].n).contains(p) || "\($0)" == p }
+        return p.isEmpty ? Array(1...114) : (1...114).filter { Library.plain(m.surahs[$0 - 1].n).contains(p) || m.surahs[$0 - 1].e.lowercased().contains(p.lowercased()) || "\($0)" == p }
     }
     private var searching: Bool { !q.trimmingCharacters(in: .whitespaces).isEmpty }
     var body: some View {
@@ -119,7 +120,7 @@ struct QuranIndex: View {
         .scrollContentBackground(head == nil ? .automatic : .hidden)
         .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "سورة، آية، أو معنى مثل الصبر")
         .task(id: q) {
-            let t = q; guard searching else { found = []; close = .init(); return }
+            let t = Sense.latin(q) ? await Task.detached { [q] in Sense.shared.terms(q).joined(separator: " ") }.value : q; guard searching else { found = []; close = .init(); return }
             try? await Task.sleep(nanoseconds: 180_000_000); guard !Task.isCancelled else { return }
             let r = await Task.detached { Mushaf.shared.search(t) }.value; guard !Task.isCancelled else { return }; found = r; let c = await Task.detached { Meaning.shared.search(t, except: Set(r)) }.value; if !Task.isCancelled { close = c }
         }
@@ -141,13 +142,13 @@ struct QuranIndex: View {
         return Button { open(m.firstPage(ofSurah: s), i.f) } label: {
             HStack(spacing: 14) {
                 ZStack { GemIcon(stone: Stone.allCases[(s - 1) % 5], size: 38); Text(verbatim: "\(s)").font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 2) }
-                VStack(alignment: .leading, spacing: 1) { Text(i.n).font(.title3.weight(.medium)).foregroundStyle(Color.primary); Text(verbatim: "\(i.m ? "مكية" : "مدنية") · \(i.c) آية").font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 1) { Text(i.name).font(.title3.weight(.medium)).foregroundStyle(Color.primary); Text(verbatim: "\(i.m ? "مكية" : "مدنية") · \(i.c) آية").font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
                 Spacer()
                 Text(verbatim: "ص \(m.firstPage(ofSurah: s))").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
         }
-        .accessibilityLabel("سورة \(i.n)")
+        .accessibilityLabel("سورة \(i.name)")
     }
     private func juz(_ j: Int) -> some View {
         let a = m.juz[j - 1]
