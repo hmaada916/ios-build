@@ -10,12 +10,21 @@ struct Dhikr: Decodable, Hashable {
 }
 
 struct DhikrCategory: Decodable, Identifiable, Hashable {
-    let id: String, g: String, n: String
+    let id: String, g: String, ar: String
     let ref: [String]?
     let i: [Dhikr]
+    /// الاسم بلغة الواجهة
+    var n: String { tr(data: ar) }
+    private enum CodingKeys: String, CodingKey { case id, g, ar = "n", ref, i }
+    init(id: String, g: String, n: String, ref: [String]?, i: [Dhikr]) { self.id = id; self.g = g; ar = n; self.ref = ref; self.i = i }
 }
 
-struct DhikrGroup: Decodable, Identifiable { let id: String, n: String }
+struct DhikrGroup: Decodable, Identifiable {
+    let id: String, ar: String
+    var n: String { tr(data: ar) }
+    private enum CodingKeys: String, CodingKey { case id, ar = "n" }
+    init(id: String, n: String) { self.id = id; ar = n }
+}
 
 /// اسم من أسماء الله الحسنى ودليله
 struct DivineName: Decodable, Identifiable { let n: String; let r: String?; let h: String?; let s: String?; var id: String { n } }
@@ -65,12 +74,14 @@ final class Library {
         }
         return o
     }
-    private lazy var index: [(DhikrCategory, String)] = categories.map { c in (c, Self.plain(c.n + " " + c.i.compactMap(\.t).joined(separator: " "))) }
+    private lazy var index: [(DhikrCategory, String)] = categories.map { c in (c, Self.plain(c.ar + " " + Self.english(c.ar) + " " + c.i.compactMap(\.t).joined(separator: " "))) }
+    /// الاسم الإنجليزي للبحث، سواء الواجهة عربي أو إنجليزي
+    private static func english(_ s: String) -> String { Lang.english.localizedString(forKey: s, value: "", table: "Data").lowercased() }
     func search(_ q: String) -> [DhikrCategory] {
-        let p = Self.plain(q.trimmingCharacters(in: .whitespaces))
+        let p = Self.plain(q.trimmingCharacters(in: .whitespaces)).lowercased()
         guard !p.isEmpty else { return [] }
         let hits = index.filter { $0.1.contains(p) }.map(\.0)
-        return hits.filter { Self.plain($0.n).contains(p) } + hits.filter { !Self.plain($0.n).contains(p) }
+        return hits.filter { Self.plain($0.n).lowercased().contains(p) } + hits.filter { !Self.plain($0.n).lowercased().contains(p) }
     }
 
     struct QuranPart { let title: String; let basmala: Bool; let verses: [(Int, String)] }
@@ -79,7 +90,7 @@ final class Library {
     func quranPart(_ ref: String) -> QuranPart? {
         let m = Mushaf.shared, p = ref.split(separator: ":")
         guard let s = Int(p[0]), (1...114).contains(s) else { return nil }
-        let su = m.surahs[s - 1], title = "سورة \(su.n)"
+        let su = m.surahs[s - 1], title = tr("سورة \(su.n)")
         if p.count == 1 { return QuranPart(title: title, basmala: s != 1 && s != 9, verses: (0..<su.c).map { ($0 + 1, m.text(su.f + $0)) }) }
         let r = p[p.count - 1].split(separator: "-").compactMap { Int($0) }
         guard r.count == 2, r[0] >= 1, r[0] <= r[1] else { return nil }

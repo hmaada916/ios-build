@@ -4,7 +4,7 @@ import Adhan
 enum Salah: Int, CaseIterable, Identifiable {
     case fajr, dhuhr, asr, maghrib, isha
     var id: Int { rawValue }
-    var name: String { ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"][rawValue] }
+    var name: String { [tr("الفجر"), tr("الظهر"), tr("العصر"), tr("المغرب"), tr("العشاء")][rawValue] }
     var stone: Stone { Stone.allCases[rawValue] }
     var symbol: String { ["sun.horizon.fill", "sun.max.fill", "sun.min.fill", "sunset.fill", "moon.stars.fill"][rawValue] }
 }
@@ -12,6 +12,8 @@ enum Salah: Int, CaseIterable, Identifiable {
 struct Place: Codable, Equatable, Hashable {
     var name: String, lat: Double, lon: Double, tz: String, country: String
     var timeZone: TimeZone { TimeZone(identifier: tz) ?? .current }
+    /// الاسم بلغة الواجهة
+    var title: String { tr(data: name) }
 
     static let riyadh = Place(name: "الرياض", lat: 24.7136, lon: 46.6753, tz: "Asia/Riyadh", country: "SA")
     static let cities: [Place] = [
@@ -49,17 +51,17 @@ enum Method: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var name: String {
         switch self {
-        case .auto: return "تلقائي حسب الدولة"
-        case .ummAlQura: return "أم القرى"
-        case .mwl: return "رابطة العالم الإسلامي"
-        case .egypt: return "الهيئة المصرية"
-        case .karachi: return "جامعة كراتشي"
-        case .northAmerica: return "أمريكا الشمالية"
-        case .dubai: return "دبي"
-        case .kuwait: return "الكويت"
-        case .qatar: return "قطر"
-        case .singapore: return "سنغافورة"
-        case .turkey: return "تركيا"
+        case .auto: return tr("تلقائي حسب الدولة")
+        case .ummAlQura: return tr("أم القرى")
+        case .mwl: return tr("رابطة العالم الإسلامي")
+        case .egypt: return tr("الهيئة المصرية")
+        case .karachi: return tr("جامعة كراتشي")
+        case .northAmerica: return tr("أمريكا الشمالية")
+        case .dubai: return tr("دبي")
+        case .kuwait: return tr("الكويت")
+        case .qatar: return tr("قطر")
+        case .singapore: return tr("سنغافورة")
+        case .turkey: return tr("تركيا")
         }
     }
     func resolved(_ country: String) -> Method {
@@ -152,8 +154,9 @@ enum QiblaMath {
 
 /// المناسبات القادمة بالتقويم الهجري
 struct Occasion: Identifiable {
-    let name: String, date: Date, days: Int
-    var id: String { name }
+    let ar: String, date: Date, days: Int
+    var id: String { ar }
+    var name: String { tr(data: ar) }
     private static let list = [("رمضان", 1, 9), ("عيد الفطر", 1, 10), ("يوم عرفة", 9, 12), ("عيد الأضحى", 10, 12), ("رأس السنة الهجرية", 1, 1), ("عاشوراء", 10, 1)]
     static func upcoming(_ now: Date, _ tz: TimeZone) -> [Occasion] {
         var h = Calendar(identifier: .islamicUmmAlQura); h.timeZone = tz
@@ -161,7 +164,7 @@ struct Occasion: Identifiable {
         return list.compactMap { n, d, m in
             guard let x = h.nextDate(after: today.addingTimeInterval(-1), matching: DateComponents(month: m, day: d), matchingPolicy: .nextTime) else { return nil }
             let date = x.addingTimeInterval(-86400 * Double(Fmt.hijriShift))
-            return Occasion(name: n, date: date, days: h.dateComponents([.day], from: today, to: date).day ?? 0)
+            return Occasion(ar: n, date: date, days: h.dateComponents([.day], from: today, to: date).day ?? 0)
         }.filter { $0.days >= 0 }.sorted { $0.days < $1.days }
     }
 }

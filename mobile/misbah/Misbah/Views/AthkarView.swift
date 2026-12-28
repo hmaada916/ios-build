@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AthkarView: View {
     @EnvironmentObject var model: AppModel
-    @State private var q = RootView.shot == "athkar-search" ? "ما أقدر أنام" : ""
+    @State private var q = RootView.shot == "athkar-search" ? (Lang.en ? "I can't sleep" : "ما أقدر أنام") : ""
     @State private var near: [Sense.Place] = []
     @State private var ear = RootView.shot == "voice-search"
     @State private var hadith: HadithView.Reading?
@@ -18,7 +18,7 @@ struct AthkarView: View {
             List {
                 if q.trimmingCharacters(in: .whitespaces).isEmpty {
                     let fav = model.prefs.favorites.compactMap { lib.category($0) }
-                    if !fav.isEmpty { Section("المفضلة") { ForEach(fav) { row($0) }.listRowBackground(Color.white.opacity(0.06)) } }
+                    if !fav.isEmpty { Section(tr("المفضلة")) { ForEach(fav) { row($0) }.listRowBackground(Color.white.opacity(0.06)) } }
                     Section {
                         ForEach(lib.groups) { g in
                             NavigationLink(value: g.id) {
@@ -26,7 +26,7 @@ struct AthkarView: View {
                                     GemIcon(stone: stone(g.id), size: 42)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(g.n).font(.headline)
-                                        Text(count(g) == 2 ? "بابان" : (count(g) <= 10 ? "\(count(g)) أبواب" : "\(count(g)) بابًا")).font(.subheadline).foregroundStyle(.secondary)
+                                        Text(Fmt.chapters(count(g))).font(.subheadline).foregroundStyle(.secondary)
                                     }
                                 }
                                 .padding(.vertical, 5)
@@ -36,13 +36,13 @@ struct AthkarView: View {
                     }
                 } else {
                     let r = lib.search(q)
-                    if !r.isEmpty { Section("أذكار فيها كلامك") { ForEach(r.prefix(8)) { row($0) } }.listRowBackground(Color.white.opacity(0.06)) }
-                    if !near.isEmpty { Section(r.isEmpty ? "أقرب الأذكار لكلامك" : "وقريب من معناه") { ForEach(near) { close($0) } }.listRowBackground(Color.white.opacity(0.06)) }
+                    if !r.isEmpty { Section(tr("أذكار فيها كلامك")) { ForEach(r.prefix(8)) { row($0) } }.listRowBackground(Color.white.opacity(0.06)) }
+                    if !near.isEmpty { Section(r.isEmpty ? tr("أقرب الأذكار لكلامك") : tr("وقريب من معناه")) { ForEach(near) { close($0) } }.listRowBackground(Color.white.opacity(0.06)) }
                     FoundHadith(q: q, few: true) { hadith = $0 }
                     if r.isEmpty, near.isEmpty {
                         VStack(spacing: 8) {
-                            Text("ما لقينا «\(q)»").font(.headline)
-                            Text("جرّب كلمة من الذكر نفسه أو اسم المناسبة، مثل «سفر» أو «كرب».").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                            Text(tr("ما لقينا «\(q)»")).font(.headline)
+                            Text(tr("جرّب كلمة من الذكر نفسه أو اسم المناسبة، مثل «سفر» أو «كرب».")).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear)
                     }
@@ -50,9 +50,9 @@ struct AthkarView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Backdrop(stone: model.stone, center: .top))
-            .navigationTitle("الأذكار")
-            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "ذكر، أو اللي بخاطرك مثل: ما أقدر أنام")
-            .toolbar { ToolbarItem(placement: .primaryAction) { Button { ear = true } label: { Image(systemName: "mic.fill") }.accessibilityLabel("ابحث بصوتك") } }
+            .navigationTitle(tr("الأذكار"))
+            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("ذكر، أو اللي بخاطرك مثل: ما أقدر أنام"))
+            .toolbar { ToolbarItem(placement: .primaryAction) { Button { ear = true } label: { Image(systemName: "mic.fill") }.accessibilityLabel(tr("ابحث بصوتك")) } }
             .sheet(isPresented: $ear) { VoiceSearch { q = $0 }.modifier(SheetLook(dark: true, tint: model.stone.tint)).presentationDetents([.medium]) }
             .sheet(item: $hadith) { HadithReader(list: $0.list, at: $0.at).modifier(SheetLook(dark: true, tint: Stone.agate.tint)) }
             .task(id: q) {
@@ -85,12 +85,12 @@ struct AthkarView: View {
                     Text(Fmt.athkar(c.i.count)).font(.footnote).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if model.today.done.contains(c.id) { GemIcon(stone: model.stone, lit: true, size: 30).accessibilityLabel("مكتمل اليوم") }
+                if model.today.done.contains(c.id) { GemIcon(stone: model.stone, lit: true, size: 30).accessibilityLabel(tr("مكتمل اليوم")) }
             }
             .padding(.vertical, 3).contentShape(Rectangle())
         }
         .swipeActions(edge: .leading) {
-            Button { model.toggleFavorite(c.id) } label: { Label(model.isFavorite(c.id) ? "إزالة" : "مفضلة", systemImage: model.isFavorite(c.id) ? "heart.slash" : "heart") }.tint(.pink)
+            Button { model.toggleFavorite(c.id) } label: { Label(model.isFavorite(c.id) ? tr("إزالة") : tr("مفضلة"), systemImage: model.isFavorite(c.id) ? "heart.slash" : "heart") }.tint(.pink)
         }
     }
 }

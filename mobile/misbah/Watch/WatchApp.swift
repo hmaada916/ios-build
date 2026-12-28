@@ -48,10 +48,10 @@ struct PrayerPage: View {
                         let a = Double(s.rawValue) / 5 * 2 * .pi - .pi / 2, on = store.today.prayers.contains(s.rawValue)
                         Button { store.pray(s) } label: { Gem(stone: s.stone, lit: on, size: side * (s == m.next ? 0.24 : 0.19)).frame(width: side * 0.26, height: side * 0.26).contentShape(Circle()) }
                             .buttonStyle(.plain).disabled(m.today[s] > store.now).offset(x: cos(a) * r, y: sin(a) * r)
-                            .accessibilityLabel(tr(data: s.name)).accessibilityAddTraits(on ? .isSelected : [])
+                            .accessibilityLabel(s.name).accessibilityAddTraits(on ? .isSelected : [])
                     }
                     VStack(spacing: 0) {
-                        Text(tr(data: m.next.name)).font(.system(size: side * 0.1, weight: .semibold)).foregroundStyle(m.next.stone.tint)
+                        Text(m.next.name).font(.system(size: side * 0.1, weight: .semibold)).foregroundStyle(m.next.stone.tint)
                         Text(verbatim: Fmt.time(m.nextTime, m.today.place.timeZone)).font(.system(size: side * 0.2, weight: .semibold, design: .rounded)).monospacedDigit()
                         Group { if WatchStore.fixedNow != nil { Text(verbatim: Fmt.span(m.nextTime.timeIntervalSince(m.now))) } else { Text(m.nextTime, style: .timer).environment(\.locale, Locale(identifier: "en")) } }
                             .font(.system(size: side * 0.09, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(.secondary)
@@ -84,9 +84,9 @@ struct BeadsPage: View {
                 Button(action: tap) {
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(line.text).font(.dhikr(line.text.count > 26 ? 15 : 20)).lineLimit(3).minimumScaleFactor(0.7)
+                            Text(line.text).font(.dhikr(line.text.count > 26 ? 15 : 20)).arabic().lineLimit(3).minimumScaleFactor(0.7)
                             Text(verbatim: "\(round)").font(.system(size: w * 0.33, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(round == line.target ? store.stone.tint : .white)
-                            Text("من \(line.target)").font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                            Text(tr("من \(line.target)")).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Strand(pos: pos, stone: store.stone, size: w * 0.3).frame(width: w * 0.42)
@@ -94,18 +94,18 @@ struct BeadsPage: View {
                     .frame(width: w, height: g.size.height).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).modifier(Pinch())
-                .accessibilityLabel(line.text).accessibilityValue("\(round) من \(line.target)")
+                .accessibilityLabel(line.text).accessibilityValue(tr("\(round) من \(line.target)"))
             }
         }
         .padding(.leading, 6)
-        .overlay(alignment: .bottomLeading) { Button { picking = true } label: { Image(systemName: "list.bullet").font(.footnote.weight(.semibold)).frame(width: 34, height: 34).background(.white.opacity(0.13), in: Circle()) }.buttonStyle(.plain).padding(.leading, 6).accessibilityLabel("اختر الذكر") }
+        .overlay(alignment: .bottomLeading) { Button { picking = true } label: { Image(systemName: "list.bullet").font(.footnote.weight(.semibold)).frame(width: 34, height: 34).background(.white.opacity(0.13), in: Circle()) }.buttonStyle(.plain).padding(.leading, 6).accessibilityLabel(tr("اختر الذكر")) }
         .background(Dusk(stone: store.stone, at: UnitPoint(x: 0.8, y: 0.5)))
         .focusable().digitalCrownRotation($crown, from: -1_000_000, through: 1_000_000, by: 1, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: false)
         .onChange(of: crown) { c in if abs(c - last) >= 1 { last = c; tap() } }
         .sheet(isPresented: $picking) {
             List {
-                ForEach(Array(store.phrases.enumerated()), id: \.element.id) { i, l in Button { phrase = i; count = 0; picking = false } label: { HStack { Text(l.text).font(.dhikr(17)); Spacer(); Text(verbatim: "\(l.target)").foregroundStyle(.secondary) } } }
-                Button("ابدأ من صفر", role: .destructive) { count = 0; picking = false }
+                ForEach(Array(store.phrases.enumerated()), id: \.element.id) { i, l in Button { phrase = i; count = 0; picking = false } label: { HStack { Text(l.text).font(.dhikr(17)).arabic(); Spacer(); Text(verbatim: "\(l.target)").foregroundStyle(.secondary) } } }
+                Button(tr("ابدأ من صفر"), role: .destructive) { count = 0; picking = false }
             }
             .spoken()
         }
@@ -144,17 +144,17 @@ struct WirdPage: View {
                 ForEach(store.ordered) { w in
                     let on = store.today.done.contains(w.id)
                     Button { store.opened = w } label: {
-                        HStack(spacing: 10) { Gem(stone: store.stone, lit: on, size: 26); VStack(alignment: .leading) { Text(tr(data: w.n)).font(.headline); if on { Text("تم اليوم").font(.footnote).foregroundStyle(.tint) } else { Text(Fmt.athkar(w.i.count)).font(.footnote).foregroundStyle(.secondary) } } }
+                        HStack(spacing: 10) { Gem(stone: store.stone, lit: on, size: 26); VStack(alignment: .leading) { Text(tr(data: w.n)).font(.headline); if on { Text(tr("تم اليوم")).font(.footnote).foregroundStyle(.tint) } else { Text(Fmt.athkar(w.i.count)).font(.footnote).foregroundStyle(.secondary) } } }
                     }
                 }
                 if let p = store.portion {
-                    Section("وردك من الختمة") {
-                        VStack(alignment: .leading, spacing: 6) { Text("من صفحة \(p.lowerBound) إلى \(p.upperBound)").font(.headline); Text(Fmt.pages(p.count)).font(.footnote).foregroundStyle(.secondary) }
-                        Button { store.readPortion() } label: { Label("قرأته", systemImage: "checkmark") }
+                    Section(tr("وردك من الختمة")) {
+                        VStack(alignment: .leading, spacing: 6) { Text(tr("من صفحة \(p.lowerBound) إلى \(p.upperBound)")).font(.headline); Text(Fmt.pages(p.count)).font(.footnote).foregroundStyle(.secondary) }
+                        Button { store.readPortion() } label: { Label(tr("قرأته"), systemImage: "checkmark") }
                     }
                 }
             }
-            .navigationTitle("وردي")
+            .navigationTitle(tr("وردي"))
         }
         .fullScreenCover(item: $store.opened) { w in WirdReader(wird: w).environmentObject(store).spoken() }
     }
@@ -171,13 +171,13 @@ struct WirdReader: View {
     var body: some View {
         Group {
             if over {
-                VStack(spacing: 12) { Gem(stone: store.stone, size: 70).padding(.vertical, 10); Text("تقبّل الله").font(.dhikr(26)); Button("تم") { dismiss() } }
+                VStack(spacing: 12) { Gem(stone: store.stone, size: 70).padding(.vertical, 10); Text(tr("تقبّل الله")).font(.dhikr(26)); Button(tr("تم")) { dismiss() } }
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(verbatim: "\(at + 1) / \(wird.i.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
                         Text(item.t ?? item.q ?? "").font(item.t == nil ? .hafs(21) : .dhikr(20)).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading).arabic()
-                        if let n = item.n { Text(n).font(.footnote).foregroundStyle(.secondary).arabic() }
+                        if let n = item.n { Text(tr(data: n)).font(.footnote).foregroundStyle(.secondary) }
                     }
                     .padding(.horizontal, 4).padding(.bottom, 8).id(at)
                 }
@@ -185,7 +185,7 @@ struct WirdReader: View {
                     Button(action: tap) {
                         HStack(spacing: 10) { Gem(stone: store.stone, size: 24); Text(verbatim: "\(left)").font(.system(.title3, design: .rounded).weight(.semibold)).monospacedDigit() }.frame(maxWidth: .infinity)
                     }
-                    .modifier(Pinch()).accessibilityLabel("باقي \(left)")
+                    .modifier(Pinch()).accessibilityLabel(tr("باقي \(left)"))
                 }
             }
         }

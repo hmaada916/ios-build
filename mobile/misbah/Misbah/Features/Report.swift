@@ -50,7 +50,7 @@ enum Report {
             /// عمود من جهة البداية: يمين بالعربي، يسار بالإنجليزي
             func col(_ x: CGFloat, _ wd: CGFloat, _ y: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: en ? 48 + x : 547 - x - wd, y: y, width: wd, height: h) }
             page(); var y: CGFloat = 134
-            let stats = [(tr("كلمات"), "\(w.words)"), (tr("إتقان"), percent(w.score)), (tr("حفظ جديد"), Fmt.ayat(w.ayahs)), (tr("مراجعة"), Fmt.pages(w.pages)), (tr("أيام"), "\(w.active)/7")]
+            let stats = [(Lang.en ? "Words" : "كلمات", "\(w.words)"), (tr("إتقان"), percent(w.score)), (tr("حفظ جديد"), Fmt.ayat(w.ayahs)), (tr("مراجعة"), Fmt.pages(w.pages)), (tr("أيام"), "\(w.active)/7")]
             for (i, s) in stats.enumerated() {
                 let r = col(CGFloat(i) * 100.5, 96, y, 54); t.plate.setFill(); UIBezierPath(roundedRect: r, cornerRadius: 10).fill()
                 Paper.text(s.1, .systemFont(ofSize: 15, weight: .bold), t.ink, CGRect(x: r.minX + 2, y: r.minY + 9, width: r.width - 4, height: 20)); Paper.text(s.0, .systemFont(ofSize: 10), t.mut, CGRect(x: r.minX, y: r.minY + 32, width: r.width, height: 14))
@@ -64,7 +64,7 @@ enum Report {
             }
             let f = fresh(w); if !f.isEmpty { title(tr("الحفظ الجديد")); for (i, s) in f.enumerated() { line([(s, 6, 480)], shade: i % 2 == 0) }; y += 10 }
             title(tr("جلسات التسميع"))
-            if takes.isEmpty { line([(tr("ما فيه تسميع هذا الأسبوع"), 6, 480)], shade: false) } else { line([(tr("اليوم"), 6, 130), (tr("الموضع"), 140, 170), (tr("كلمات"), 315, 60), (tr("أخطاء"), 380, 55), (tr("إتقان"), 440, 55)], bold: true, shade: false) }
+            if takes.isEmpty { line([(tr("ما فيه تسميع هذا الأسبوع"), 6, 480)], shade: false) } else { line([(tr("اليوم"), 6, 130), (tr("الموضع"), 140, 170), (Lang.en ? "Words" : "كلمات", 315, 60), (tr("أخطاء"), 380, 55), (tr("إتقان"), 440, 55)], bold: true, shade: false) }
             for (i, k) in takes.enumerated() {
                 let a = m.place(k.from), z = m.place(k.to), at = a.surah == z.surah ? "\(m.title(a.surah)) \(a.ayah)–\(z.ayah)" : "\(m.title(a.surah)) \(a.ayah) – \(m.title(z.surah)) \(z.ayah)"
                 line([("\(Fmt.weekday(k.at, .current)) \(Fmt.dayMonth(k.at))", 6, 130), (at, 140, 172), ("\(k.words)", 315, 60), ("\(k.slips)", 380, 55), (percent(k.words == 0 ? 0 : max(0, 1 - Double(k.slips) / Double(k.words))), 440, 55)], shade: i % 2 == 0)
@@ -138,12 +138,12 @@ struct ShareReport: View {
     private var name: String { model.prefs.name.trimmingCharacters(in: .whitespaces) }
     var body: some View {
         VStack(spacing: 12) {
-            TextField("اسمك (يطلع بالتقرير)", text: $model.prefs.name).textFieldStyle(.plain).padding(.horizontal, 16).padding(.vertical, 12).background(.white.opacity(0.07), in: Capsule()).submitLabel(.done)
+            TextField(tr("اسمك (يطلع بالتقرير)"), text: $model.prefs.name).textFieldStyle(.plain).padding(.horizontal, 16).padding(.vertical, 12).background(.white.opacity(0.07), in: Capsule()).submitLabel(.done)
             Menu {
-                Button { if let i = Report.image(kind, name) { out = Out(item: i) } } label: { Label("صورة لصديق", systemImage: "photo") }
-                if case .week(let w, _) = kind { Button { if let u = Report.pdf(w, name) { out = Out(item: u) } } label: { Label("ملف مفصّل للشيخ (PDF)", systemImage: "doc.richtext") } }
-                Button { out = Out(item: Report.text(kind, name)) } label: { Label("رسالة نصية", systemImage: "text.bubble") }
-            } label: { Label("شارك التقرير", systemImage: "square.and.arrow.up").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
+                Button { if let i = Report.image(kind, name) { out = Out(item: i) } } label: { Label(tr("صورة لصديق"), systemImage: "photo") }
+                if case .week(let w, _) = kind { Button { if let u = Report.pdf(w, name) { out = Out(item: u) } } label: { Label(tr("ملف مفصّل للشيخ (PDF)"), systemImage: "doc.richtext") } }
+                Button { out = Out(item: Report.text(kind, name)) } label: { Label(tr("رسالة نصية"), systemImage: "text.bubble") }
+            } label: { Label(tr("شارك التقرير"), systemImage: "square.and.arrow.up").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
         }
         .sheet(item: $out) { ShareItem($0.item).presentationDetents([.medium, .large]) }
     }
@@ -160,17 +160,17 @@ struct WeekReport: View {
         ScrollView {
             VStack(spacing: 18) {
                 HStack {
-                    Button { move(1) } label: { Image(systemName: "chevron.backward") }.quietButton().disabled(back >= 12).accessibilityLabel("الأسبوع السابق")
-                    Spacer(); VStack(spacing: 2) { Text(back == 0 ? "هذا الأسبوع" : (back == 1 ? "الأسبوع الماضي" : "قبل \(back) أسابيع")).font(.title3.bold()); Text(Report.range(w)).font(.footnote).foregroundStyle(.secondary) }; Spacer()
-                    Button { move(-1) } label: { Image(systemName: "chevron.forward") }.quietButton().disabled(back == 0).accessibilityLabel("الأسبوع التالي")
+                    Button { move(1) } label: { Image(systemName: "chevron.backward") }.quietButton().disabled(back >= 12).accessibilityLabel(tr("الأسبوع السابق"))
+                    Spacer(); VStack(spacing: 2) { Text(back == 0 ? tr("هذا الأسبوع") : (back == 1 ? tr("الأسبوع الماضي") : tr("قبل \(back) أسابيع"))).font(.title3.bold()); Text(Report.range(w)).font(.footnote).foregroundStyle(.secondary) }; Spacer()
+                    Button { move(-1) } label: { Image(systemName: "chevron.forward") }.quietButton().disabled(back == 0).accessibilityLabel(tr("الأسبوع التالي"))
                 }
                 ScoreRing(score: w.score).id(back).frame(height: 180).padding(.vertical, -12)
-                HStack(spacing: 10) { stat("\(w.words)", "كلمة", w.words - o.words); stat(Report.percent(w.score), "إتقان", Int((w.score - (o.words == 0 ? w.score : o.score)) * 100)) }
-                HStack(spacing: 10) { stat("\(w.ayahs)", "آية جديدة", w.ayahs - o.ayahs); stat("\(w.pages)", "صفحة مراجعة", w.pages - o.pages); stat("\(w.seconds / 60)", "دقيقة", (w.seconds - o.seconds) / 60) }
+                HStack(spacing: 10) { stat("\(w.words)", tr("كلمة"), w.words - o.words); stat(Report.percent(w.score), tr("إتقان"), Int((w.score - (o.words == 0 ? w.score : o.score)) * 100)) }
+                HStack(spacing: 10) { stat("\(w.ayahs)", tr("آية جديدة"), w.ayahs - o.ayahs); stat("\(w.pages)", tr("صفحة مراجعة"), w.pages - o.pages); stat("\(w.seconds / 60)", tr("دقيقة"), (w.seconds - o.seconds) / 60) }
                 WeekBeads(days: w.days, size: 42).padding(16).panel()
-                if !fresh.isEmpty { list("حفظ جديد") { ForEach(fresh, id: \.self) { t in HStack(spacing: 12) { GemIcon(stone: .turquoise, lit: true, size: 34).frame(width: 26, height: 26); Text(t).font(.body.weight(.medium)) } } } }
-                if !slips.isEmpty { list("كلمات تحتاج تثبيت") { ForEach(slips) { SlipRow(word: $0.word, hit: $0.hit, count: $0.count) } } }
-                if w.takes == 0 && w.lessons == 0 { Text("ما فيه تسميع بهذا الأسبوع. ابدأ درس اليوم وينكتب لك هنا.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+                if !fresh.isEmpty { list(tr("حفظ جديد")) { ForEach(fresh, id: \.self) { t in HStack(spacing: 12) { GemIcon(stone: .turquoise, lit: true, size: 34).frame(width: 26, height: 26); Text(t).font(.body.weight(.medium)) } } } }
+                if !slips.isEmpty { list(tr("كلمات تحتاج تثبيت")) { ForEach(slips) { SlipRow(word: $0.word, hit: $0.hit, count: $0.count) } } }
+                if w.takes == 0 && w.lessons == 0 { Text(tr("ما فيه تسميع بهذا الأسبوع. ابدأ درس اليوم وينكتب لك هنا.")).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }
                 ShareReport(kind: .week(w, o))
             }
             .padding(20)
@@ -178,16 +178,16 @@ struct WeekReport: View {
         .contentShape(Rectangle())
         .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { v in if abs(v.translation.width) > abs(v.translation.height) * 2 { move(v.translation.width * Lang.flow > 0 ? -1 : 1) } })
         .background(Backdrop(stone: .turquoise, center: .top))
-        .navigationTitle("تقرير الحفظ").navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }
+        .navigationTitle(tr("تقرير الحفظ")).navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("تم")) { dismiss() } } }
     }
     private func move(_ d: Int) { let n = max(0, min(12, back + d)); guard n != back else { return }; withAnimation(.easeInOut(duration: 0.2)) { back = n }; UISelectionFeedbackGenerator().selectionChanged() }
-    private func stat(_ v: String, _ t: LocalizedStringKey, _ d: Int) -> some View {
+    private func stat(_ v: String, _ t: String, _ d: Int) -> some View {
         VStack(spacing: 3) {
             Text(verbatim: v).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6); Text(t).font(.footnote).foregroundStyle(.secondary)
-            if d != 0 { HStack(spacing: 2) { Image(systemName: d > 0 ? "arrow.up" : "arrow.down"); Text(verbatim: "\(abs(d))") }.font(.caption2.weight(.semibold)).foregroundStyle(d > 0 ? AnyShapeStyle(Stone.turquoise.tint) : AnyShapeStyle(.secondary)).accessibilityLabel(Text(d > 0 ? "زيادة \(d) عن الأسبوع اللي قبله" : "نقص \(-d) عن الأسبوع اللي قبله")) }
+            if d != 0 { HStack(spacing: 2) { Image(systemName: d > 0 ? "arrow.up" : "arrow.down"); Text(verbatim: "\(abs(d))") }.font(.caption2.weight(.semibold)).foregroundStyle(d > 0 ? AnyShapeStyle(Stone.turquoise.tint) : AnyShapeStyle(.secondary)).accessibilityLabel(Text(d > 0 ? tr("زيادة \(d) عن الأسبوع اللي قبله") : tr("نقص \(-d) عن الأسبوع اللي قبله"))) }
         }
         .frame(maxWidth: .infinity).padding(.vertical, 14).panel(20).accessibilityElement(children: .combine)
     }
-    private func list<C: View>(_ t: LocalizedStringKey, @ViewBuilder _ c: () -> C) -> some View { VStack(alignment: .leading, spacing: 14) { Text(t).font(.headline); c() }.padding(18).frame(maxWidth: .infinity, alignment: .leading).panel() }
+    private func list<C: View>(_ t: String, @ViewBuilder _ c: () -> C) -> some View { VStack(alignment: .leading, spacing: 14) { Text(t).font(.headline); c() }.padding(18).frame(maxWidth: .infinity, alignment: .leading).panel() }
 }

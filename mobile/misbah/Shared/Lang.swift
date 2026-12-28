@@ -25,6 +25,8 @@ enum Lang: String, CaseIterable, Identifiable {
     /// السحب لليمين يجيب اللي بعده بالعربي، واللي قبله بالإنجليزي
     static var flow: Double { en ? -1 : 1 }
 
+    /// الترجمة الإنجليزية نفسها، للبحث بالإنجليزي حتى لو الواجهة عربي
+    static let english: Bundle = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
     private static var cached: Bundle?
     static var bundle: Bundle {
         if let b = cached { return b }
@@ -36,7 +38,7 @@ enum Lang: String, CaseIterable, Identifiable {
 /// نص الواجهة باللغة الحالية، لأي مكان ياخذ String
 func tr(_ s: String.LocalizationValue) -> String { String(localized: s, bundle: Lang.bundle, locale: Lang.locale) }
 /// نص موجود كبيانات (اسم باب، اسم مدينة): مفتاحه هو نفسه
-func tr(data s: String) -> String { Lang.en ? Lang.bundle.localizedString(forKey: s, value: s, table: nil) : s }
+func tr(data s: String) -> String { Lang.en ? Lang.bundle.localizedString(forKey: s, value: s, table: "Data") : s }
 
 extension View {
     /// لغة واتجاه الشاشة. أي شاشة تنفتح فوق غيرها تحتاجها من جديد

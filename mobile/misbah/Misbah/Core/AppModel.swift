@@ -133,7 +133,7 @@ final class AppModel: NSObject, ObservableObject {
         prefs.known = Set(Library.shared.names.prefix(40).enumerated().filter { $0.offset % 3 != 1 }.map(\.element.n))
         prefs.fasted = Set((1...19).filter { $0 != 7 }.map { "1448-\($0)" })
         prefs.own = [OwnDhikr(text: "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ", count: 7), OwnDhikr(text: "رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ", count: 3)]
-        prefs.loved = [Loved(name: "أمي", her: true, stone: .amber, days: [key(now)]), Loved(name: "جدي", passed: true, stone: .moon), Loved(name: "سعود", stone: .turquoise)]
+        prefs.loved = [Loved(name: tr(data: "أمي"), her: true, stone: .amber, days: [key(now)]), Loved(name: tr(data: "جدي"), passed: true, stone: .moon), Loved(name: tr(data: "سعود"), stone: .turquoise)]
         QuranStore.shared.data.khatma = .init(start: now.addingTimeInterval(-86400 * 11), days: 30, page: 221, done: 2)
     }
     func becameActive() { refresh(); PlanStore.shared.prepare(); Notifier.reschedule(prefs); WidgetCenter.shared.reloadAllTimelines(); Sync.shared.kick(1) }
@@ -207,7 +207,7 @@ final class AppModel: NSObject, ObservableObject {
         locationNote = nil
         switch manager.authorizationStatus {
         case .notDetermined: locating = true; manager.requestWhenInUseAuthorization()
-        case .denied, .restricted: locationNote = "الموقع مقفل للتطبيق. افتحه من الإعدادات، أو اختر مدينتك من القائمة."
+        case .denied, .restricted: locationNote = tr("الموقع مقفل للتطبيق. افتحه من الإعدادات، أو اختر مدينتك من القائمة.")
         default: locating = true; manager.desiredAccuracy = kCLLocationAccuracyKilometer; manager.requestLocation()
         }
     }
@@ -219,7 +219,7 @@ final class AppModel: NSObject, ObservableObject {
         Task {
             let marks = try? await CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Lang.locale)
             let m = marks?.first
-            prefs.place = Place(name: m?.locality ?? m?.administrativeArea ?? "موقعي", lat: l.coordinate.latitude, lon: l.coordinate.longitude,
+            prefs.place = Place(name: m?.locality ?? m?.administrativeArea ?? tr("موقعي"), lat: l.coordinate.latitude, lon: l.coordinate.longitude,
                                 tz: m?.timeZone?.identifier ?? TimeZone.current.identifier, country: m?.isoCountryCode ?? Locale.current.region?.identifier ?? "SA")
             prefs.placeChosen = true
             locating = false
@@ -245,7 +245,7 @@ extension AppModel: CLLocationManagerDelegate {
     nonisolated func locationManager(_ m: CLLocationManager, didFailWithError e: Error) {
         Task { @MainActor in
             guard self.locating else { return }
-            self.locating = false; self.locationNote = "ما قدرنا نحدد موقعك الحين. اختر مدينتك من القائمة."
+            self.locating = false; self.locationNote = tr("ما قدرنا نحدد موقعك الحين. اختر مدينتك من القائمة.")
         }
     }
     nonisolated func locationManager(_ m: CLLocationManager, didUpdateHeading h: CLHeading) {

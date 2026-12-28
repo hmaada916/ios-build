@@ -11,11 +11,11 @@ struct CornerNext: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "corner.next", provider: LockProvider()) { e in
             Group {
-                if let d = e.data { Image(systemName: d.next.symbol).font(.title2).widgetLabel { Text(verbatim: "\(tr(data: d.next.name)) ") + Text(d.next.time, style: .timer) } } else { Image(systemName: "moon.stars.fill") }
+                if let d = e.data { Image(systemName: d.next.symbol).font(.title2).widgetLabel { Text(verbatim: "\(d.next.name) ") + Text(d.next.time, style: .timer) } } else { Image(systemName: "moon.stars.fill") }
             }
             .modifier(NoBack()).widgetURL(URL(string: "nazm://prayer"))
         }
-        .configurationDisplayName("الصلاة القادمة").description("وقت الصلاة القادمة، والباقي عليها.").supportedFamilies([.accessoryCorner])
+        .configurationDisplayName(tr("الصلاة القادمة")).description(tr("وقت الصلاة القادمة، والباقي عليها.")).supportedFamilies([.accessoryCorner])
     }
 }
 struct OpenBeads: Widget {
@@ -23,6 +23,6 @@ struct OpenBeads: Widget {
         StaticConfiguration(kind: "open.beads", provider: LockProvider()) { _ in
             ZStack { AccessoryWidgetBackground(); Image("amber-lit").resizable().padding(2) }.modifier(NoBack()).widgetURL(URL(string: "nazm://tasbih"))
         }
-        .configurationDisplayName("السبحة").description("تفتح السبحة على طول.").supportedFamilies([.accessoryCircular, .accessoryCorner])
+        .configurationDisplayName(tr("السبحة")).description(tr("تفتح السبحة على طول.")).supportedFamilies([.accessoryCircular, .accessoryCorner])
     }
 }

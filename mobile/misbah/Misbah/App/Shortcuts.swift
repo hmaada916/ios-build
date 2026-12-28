@@ -16,7 +16,7 @@ struct NextPrayerIntent: AppIntent {
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         let m = AppModel.shared; m.refresh()
         guard let x = m.moment else { return .result(dialog: "افتح نَظْم وحدد مدينتك.") }
-        return .result(dialog: "\(x.next.name) الساعة \(Fmt.full(x.nextTime, m.prefs.place.timeZone)) في \(m.prefs.place.name)")
+        return .result(dialog: "\(x.next.name) الساعة \(Fmt.full(x.nextTime, m.prefs.place.timeZone)) في \(m.prefs.place.title)")
     }
 }
 struct MisbahShortcuts: AppShortcutsProvider {

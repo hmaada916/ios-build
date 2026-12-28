@@ -32,21 +32,21 @@ final class Nafis: ObservableObject {
         owned = on
     }
     func buy(_ id: String) {
-        guard let p = products.first(where: { $0.id == id }) else { note = Self.preview ? "الشراء يشتغل بعد نشر التطبيق في متجر آبل. جرّب الميزات بالمفتاح تحت." : "ما قدرنا نوصل لمتجر آبل. تأكد من الإنترنت وجرّب."; return }
+        guard let p = products.first(where: { $0.id == id }) else { note = Self.preview ? tr("الشراء يشتغل بعد نشر التطبيق في متجر آبل. جرّب الميزات بالمفتاح تحت.") : tr("ما قدرنا نوصل لمتجر آبل. تأكد من الإنترنت وجرّب."); return }
         busy = true
         Task {
             defer { busy = false }
             do {
                 switch try await p.purchase() {
                 case .success(.verified(let t)): await t.finish(); await check(); note = nil
-                case .success(.unverified): note = "ما قدرنا نتأكد من العملية. تواصل مع دعم آبل."
-                case .pending: note = "العملية تنتظر الموافقة."
+                case .success(.unverified): note = tr("ما قدرنا نتأكد من العملية. تواصل مع دعم آبل.")
+                case .pending: note = tr("العملية تنتظر الموافقة.")
                 default: break
                 }
-            } catch { note = "ما تمت العملية. ما انسحب منك شي." }
+            } catch { note = tr("ما تمت العملية. ما انسحب منك شي.") }
         }
     }
-    func restore() { busy = true; Task { try? await AppStore.sync(); await check(); busy = false; note = owned ? nil : "ما لقينا اشتراك سابق على حسابك." } }
+    func restore() { busy = true; Task { try? await AppStore.sync(); await check(); busy = false; note = owned ? nil : tr("ما لقينا اشتراك سابق على حسابك.") } }
 }
 
 struct NafisView: View {
@@ -57,18 +57,18 @@ struct NafisView: View {
     @State private var plan = Nafis.ids[0]
 
     private let perks: [(Stone, String, String)] = [
-        (.turquoise, "كشف الأخطاء", "تسمّع من حفظك، ويعلّم لك الكلمة الغلط والناقصة والزايدة، مع ملاحظات للنطق."),
-        (.lapis, "أخطائي ومراجعتي", "كل كلمة غلطت فيها تنحفظ، وترجع لك الصفحة قبل ما تنساها."),
-        (.moon, "اختبار بصوتك", "يعطيك آية وتكمّل من حفظك، والتصحيح لحاله."),
-        (.amber, "السبحة بصوتك", "سبّح بلسانك والخرز ينزل لحاله."),
-        (.agate, "بطاقات فاخرة", "أربع تصاميم زيادة لمشاركة الآيات والأذكار."),
-        (.lapis, "ألوان المصحف", "كهرمان وفيروز وعقيق ولازورد وحجر القمر."),
-        (.moon, "أحبابي بلا حد", "دعاء يومي لكل شخص غالي عليك، حي أو متوفى."),
-        (.turquoise, "سجل سنة كاملة", "كل يوم من سنتك خرزة، وتنوّر بقدر ذكرك."),
-        (.amber, "إمساكية الشهر", "مواقيت الشهر كامل، وتطلعها ملف PDF."),
-        (.agate, "كتيّب أذكارك", "أورادك بملف PDF جاهز للطباعة."),
-        (.lapis, "شاشة القفل", "عدّاد حي للصلاة القادمة، وودجت الشهر الهجري."),
-        (.moon, "أيقونات الأحجار", "خمس أيقونات للتطبيق."),
+        (.turquoise, tr("كشف الأخطاء"), tr("تسمّع من حفظك، ويعلّم لك الكلمة الغلط والناقصة والزايدة، مع ملاحظات للنطق.")),
+        (.lapis, tr("أخطائي ومراجعتي"), tr("كل كلمة غلطت فيها تنحفظ، وترجع لك الصفحة قبل ما تنساها.")),
+        (.moon, tr("اختبار بصوتك"), tr("يعطيك آية وتكمّل من حفظك، والتصحيح لحاله.")),
+        (.amber, tr("السبحة بصوتك"), tr("سبّح بلسانك والخرز ينزل لحاله.")),
+        (.agate, tr("بطاقات فاخرة"), tr("أربع تصاميم زيادة لمشاركة الآيات والأذكار.")),
+        (.lapis, tr("ألوان المصحف"), tr("كهرمان وفيروز وعقيق ولازورد وحجر القمر.")),
+        (.moon, tr("أحبابي بلا حد"), tr("دعاء يومي لكل شخص غالي عليك، حي أو متوفى.")),
+        (.turquoise, tr("سجل سنة كاملة"), tr("كل يوم من سنتك خرزة، وتنوّر بقدر ذكرك.")),
+        (.amber, tr("إمساكية الشهر"), tr("مواقيت الشهر كامل، وتطلعها ملف PDF.")),
+        (.agate, tr("كتيّب أذكارك"), tr("أورادك بملف PDF جاهز للطباعة.")),
+        (.lapis, tr("شاشة القفل"), tr("عدّاد حي للصلاة القادمة، وودجت الشهر الهجري.")),
+        (.moon, tr("أيقونات الأحجار"), tr("خمس أيقونات للتطبيق.")),
     ]
     var body: some View {
         NavigationStack {
@@ -79,7 +79,7 @@ struct NafisView: View {
                         .accessibilityHidden(true)
                     VStack(spacing: 8) {
                         NameMark(pro: true, size: 62, tint: model.stone.tint).padding(.bottom, 6)
-                        Text(nafis.active ? "الباقة مفتوحة عندك. تقبّل الله منك." : "المصحف وكل الأذكار مجانية دائمًا، ونَظْم برو يزيدك فوقها.").font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text(nafis.active ? tr("الباقة مفتوحة عندك. تقبّل الله منك.") : tr("المصحف وكل الأذكار مجانية دائمًا، ونَظْم برو يزيدك فوقها.")).font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     .padding(.top, -14)
                     VStack(alignment: .leading, spacing: 20) {
@@ -93,9 +93,9 @@ struct NafisView: View {
                     }
                     .padding(22).panel(30)
                     if Nafis.preview {
-                        Toggle(isOn: $nafis.trial) { VStack(alignment: .leading, spacing: 2) { Text("افتح نَظْم برو للتجربة").font(.headline); Text("هذا المفتاح بنسختك التجريبية بس.").font(.footnote).foregroundStyle(.secondary) } }.padding(18).panel(22)
+                        Toggle(isOn: $nafis.trial) { VStack(alignment: .leading, spacing: 2) { Text(tr("افتح نَظْم برو للتجربة")).font(.headline); Text(tr("هذا المفتاح بنسختك التجريبية بس.")).font(.footnote).foregroundStyle(.secondary) } }.padding(18).panel(22)
                     }
-                    Text("الاشتراك يتجدد لحاله، وتقدر توقفه بأي وقت من إعدادات حسابك بمتجر آبل.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(tr("الاشتراك يتجدد لحاله، وتقدر توقفه بأي وقت من إعدادات حسابك بمتجر آبل.")).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 20).padding(.bottom, 30)
             }
@@ -105,15 +105,15 @@ struct NafisView: View {
                     VStack(spacing: 12) {
                         plans
                         if let n = nafis.note { Text(n).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-                        Button { nafis.buy(plan) } label: { Group { if nafis.busy { ProgressView() } else { Text("اشترك") } }.font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().disabled(nafis.busy)
+                        Button { nafis.buy(plan) } label: { Group { if nafis.busy { ProgressView() } else { Text(tr("اشترك")) } }.font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().disabled(nafis.busy)
                     }
                     .padding(14).glassPanel(34).padding(.horizontal, 12).padding(.bottom, 4)
                 }
             }
             .navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("إغلاق") }
-                ToolbarItem(placement: .primaryAction) { Button("استعادة") { nafis.restore() } }
+                ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(tr("إغلاق")) }
+                ToolbarItem(placement: .primaryAction) { Button(tr("استعادة")) { nafis.restore() } }
             }
         }
         .onAppear { ring.idle = 0.22; ring.fill(5, animated: false) }
@@ -121,7 +121,7 @@ struct NafisView: View {
     /// الخطط جنب زر الاشتراك دايمًا: تشوف السعر قبل ما تضغط
     private var plans: some View {
         HStack(spacing: 8) {
-            ForEach([(Nafis.ids[0], "سنوي", "كل سنة"), (Nafis.ids[1], "شهري", "كل شهر")], id: \.0) { id, t, d in
+            ForEach([(Nafis.ids[0], tr("سنوي"), tr("كل سنة")), (Nafis.ids[1], tr("شهري"), tr("كل شهر"))], id: \.0) { id, t, d in
                 let on = plan == id, price = nafis.products.first { $0.id == id }?.displayPrice
                 Button { withAnimation(.easeOut(duration: 0.16)) { plan = id }; UISelectionFeedbackGenerator().selectionChanged() } label: {
                     VStack(spacing: 2) {
@@ -152,7 +152,7 @@ struct Locked<C: View>: View {
                 .overlay {
                     VStack(spacing: 12) {
                         Text(text).font(.headline).multilineTextAlignment(.center)
-                        Button { pay = true } label: { Label("افتحها بنَظْم برو", systemImage: "lock.open.fill").font(.subheadline.weight(.semibold)).foregroundStyle(.black) }.mainButton()
+                        Button { pay = true } label: { Label(tr("افتحها بنَظْم برو"), systemImage: "lock.open.fill").font(.subheadline.weight(.semibold)).foregroundStyle(.black) }.mainButton()
                     }
                     .padding(20)
                 }

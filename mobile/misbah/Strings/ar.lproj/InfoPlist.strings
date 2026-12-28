@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "نَظْم";
+"NSLocationWhenInUseUsageDescription" = "نستخدم موقعك لحساب مواقيت الصلاة واتجاه القبلة، ويبقى على جهازك.";
+"NSMicrophoneUsageDescription" = "عشان نسمعك وأنت تقرأ أو تسبّح أو تبحث بصوتك، ونسجّل أذكارك. التسجيلات تبقى على جهازك.";
+"NSSpeechRecognitionUsageDescription" = "عشان نحسب تسبيحك، ونبحث باللي تقوله.";
+"نسخة نَظْم" = "نسخة نَظْم";

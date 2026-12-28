@@ -220,21 +220,21 @@ struct SyncView: View {
                     GemView(scene: ring).frame(height: 210).padding(.vertical, -20).contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 4).onChanged { ring.drag($0.translation.width) }.onEnded { ring.release($0.predictedEndTranslation.width - $0.translation.width, back: false) })
                     Text(status.0).font(.title3.bold()); Text(status.1).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    if sync.mode != .off { Button { sync.kick(0) } label: { if sync.state == .busy { ProgressView() } else { Label("زامن الحين", systemImage: "arrow.triangle.2.circlepath") } }.quietButton().padding(.top, 6) }
+                    if sync.mode != .off { Button { sync.kick(0) } label: { if sync.state == .busy { ProgressView() } else { Label(tr("زامن الحين"), systemImage: "arrow.triangle.2.circlepath") } }.quietButton().padding(.top, 6) }
                 }
                 .frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
             Section {
-                way(.off, "بدون مزامنة", "بياناتك على هذا الجهاز بس")
-                way(.folder, "مجلد في iCloud Drive", sync.folder.map { "«\($0)»" } ?? "تختار المجلد مرة وحدة، ويشتغل مع أي توقيع")
-                way(.auto, "iCloud تلقائي", "بدون اختيار مجلد. يحتاج توقيع بحساب مطوّر مدفوع")
-                if sync.mode == .folder { Button("غيّر المجلد") { pick = .folder } }
-            } header: { Text("المزامنة") } footer: { Text("ينتقل بين أجهزتك: سجلك وتسبيحك، حفظك وأخطاؤك، علاماتك وختمتك، أذكارك وأحبابك. المدينة والتنبيهات تبقى لكل جهاز، والتسجيلات الصوتية ما تنتقل.") }
+                way(.off, tr("بدون مزامنة"), tr("بياناتك على هذا الجهاز بس"))
+                way(.folder, tr("مجلد في iCloud Drive"), sync.folder.map { "«\($0)»" } ?? tr("تختار المجلد مرة وحدة، ويشتغل مع أي توقيع"))
+                way(.auto, tr("iCloud تلقائي"), tr("بدون اختيار مجلد. يحتاج توقيع بحساب مطوّر مدفوع"))
+                if sync.mode == .folder { Button(tr("غيّر المجلد")) { pick = .folder } }
+            } header: { Text(tr("المزامنة")) } footer: { Text(tr("ينتقل بين أجهزتك: سجلك وتسبيحك، حفظك وأخطاؤك، علاماتك وختمتك، أذكارك وأحبابك. المدينة والتنبيهات تبقى لكل جهاز، والتسجيلات الصوتية ما تنتقل.")) }
             .row()
             Section {
-                Button { out = Backup.make().map(Doc.init) } label: { Label("احفظ نسخة بملف", systemImage: "square.and.arrow.up") }
-                Button { pick = .file } label: { Label("استرجع من ملف", systemImage: "square.and.arrow.down") }
-            } header: { Text("نسخة احتياطية") } footer: { Text("ملف واحد فيه كل بياناتك. أرسله لجوالك الجديد وافتحه بنَظْم.") }
+                Button { out = Backup.make().map(Doc.init) } label: { Label(tr("احفظ نسخة بملف"), systemImage: "square.and.arrow.up") }
+                Button { pick = .file } label: { Label(tr("استرجع من ملف"), systemImage: "square.and.arrow.down") }
+            } header: { Text(tr("نسخة احتياطية")) } footer: { Text(tr("ملف واحد فيه كل بياناتك. أرسله لجوالك الجديد وافتحه بنَظْم.")) }
             .row()
         }
         .scrollContentBackground(.hidden).background(Backdrop(stone: .lapis, center: .top))
@@ -244,19 +244,19 @@ struct SyncView: View {
         }
         .sheet(item: $out) { ShareItem($0.url).presentationDetents([.medium, .large]) }
         .modifier(RestoreAsk(copy: $copy))
-        .alert(note ?? "", isPresented: Binding(get: { note != nil }, set: { if !$0 { note = nil } })) { Button("تمام") {} }
+        .alert(note ?? "", isPresented: Binding(get: { note != nil }, set: { if !$0 { note = nil } })) { Button(tr("تمام")) {} }
         .onAppear(perform: paint).onChange(of: sync.state) { _ in paint() }.onChange(of: sync.mode) { _ in paint() }
     }
     private func paint() { let on: Bool = { if case .done = sync.state { return true }; return false }(); ring.levels = (0..<5).map { sync.mode == .off ? 0 : (on ? 1 : ($0 < 2 ? 0.7 : 0)) } }
-    private var status: (LocalizedStringKey, LocalizedStringKey) {
-        if sync.mode == .off { return ("المزامنة مقفلة", "شغّلها من تحت، أو احفظ نسخة بملف") }
+    private var status: (String, String) {
+        if sync.mode == .off { return (tr("المزامنة مقفلة"), tr("شغّلها من تحت، أو احفظ نسخة بملف")) }
         switch sync.state {
-        case .idle, .busy: return ("نزامن…", "أول مرة تاخذ شوي")
-        case .done(let d): return ("كل شي محفوظ", sync.others.isEmpty ? "آخر مزامنة \(Fmt.full(d, .current)). ما فيه جهاز ثاني لسى" : "آخر مزامنة \(Fmt.full(d, .current))، مع \(sync.others.count) جهاز")
-        case .failed(let t): return ("ما زامنّا", LocalizedStringKey(t))
+        case .idle, .busy: return (tr("نزامن…"), tr("أول مرة تاخذ شوي"))
+        case .done(let d): return (tr("كل شي محفوظ"), sync.others.isEmpty ? tr("آخر مزامنة \(Fmt.full(d, .current)). ما فيه جهاز ثاني لسى") : tr("آخر مزامنة \(Fmt.full(d, .current))، مع \(sync.others.count) جهاز"))
+        case .failed(let t): return (tr("ما زامنّا"), t)
         }
     }
-    private func way(_ m: Sync.Mode, _ t: LocalizedStringKey, _ s: LocalizedStringKey) -> some View {
+    private func way(_ m: Sync.Mode, _ t: String, _ s: String) -> some View {
         Button { if m == .folder, sync.folder == nil { pick = .folder } else { sync.set(m) } } label: {
             HStack(spacing: 14) {
                 GemIcon(stone: m == .off ? .moon : (m == .folder ? .lapis : .turquoise), lit: sync.mode == m, size: sync.mode == m ? 46 : 30).frame(width: 36, height: 36)
@@ -271,10 +271,10 @@ struct SyncView: View {
 struct RestoreAsk: ViewModifier {
     @Binding var copy: Backup.Copy?
     func body(content: Content) -> some View {
-        content.confirmationDialog("نسخة محفوظة بتاريخ \(copy.map { Fmt.dayMonth($0.at) } ?? "")", isPresented: Binding(get: { copy != nil }, set: { if !$0 { copy = nil } }), titleVisibility: .visible) {
-            Button("ضفها على اللي عندي") { if let c = copy { Backup.restore(c, replace: false) }; copy = nil }
-            Button("استبدل كل شي عندي", role: .destructive) { if let c = copy { Backup.restore(c, replace: true) }; copy = nil }
-            Button("إلغاء", role: .cancel) { copy = nil }
-        } message: { Text("الإضافة تجمع الاثنين وتبقي الأحدث. الاستبدال يرجّع كل شي مثل ما كان وقتها.") }
+        content.confirmationDialog(tr("نسخة محفوظة بتاريخ \(copy.map { Fmt.dayMonth($0.at) } ?? "")"), isPresented: Binding(get: { copy != nil }, set: { if !$0 { copy = nil } }), titleVisibility: .visible) {
+            Button(tr("ضفها على اللي عندي")) { if let c = copy { Backup.restore(c, replace: false) }; copy = nil }
+            Button(tr("استبدل كل شي عندي"), role: .destructive) { if let c = copy { Backup.restore(c, replace: true) }; copy = nil }
+            Button(tr("إلغاء"), role: .cancel) { copy = nil }
+        } message: { Text(tr("الإضافة تجمع الاثنين وتبقي الأحدث. الاستبدال يرجّع كل شي مثل ما كان وقتها.")) }
     }
 }

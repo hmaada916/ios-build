@@ -10,61 +10,61 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { Button { pay = true } label: { HStack(spacing: 14) { HStack(spacing: -8) { ForEach(Stone.allCases) { GemIcon(stone: $0, lit: true, size: 34).frame(width: 24, height: 28) } }; NameMark(pro: true, size: 21, tint: model.stone.tint); Spacer(); Text(nafis.active ? "مفتوحة" : "شف الميزات").font(.subheadline).foregroundStyle(.secondary) } } }
-                Section("المواقيت") {
-                    Button { model.locate() } label: { HStack { Label("استخدم موقعي", systemImage: "location.fill"); Spacer(); if model.locating { ProgressView() } } }
+                Section { Button { pay = true } label: { HStack(spacing: 14) { HStack(spacing: -8) { ForEach(Stone.allCases) { GemIcon(stone: $0, lit: true, size: 34).frame(width: 24, height: 28) } }; NameMark(pro: true, size: 21, tint: model.stone.tint); Spacer(); Text(nafis.active ? tr("مفتوحة") : tr("شف الميزات")).font(.subheadline).foregroundStyle(.secondary) } } }
+                Section(tr("المواقيت")) {
+                    Button { model.locate() } label: { HStack { Label(tr("استخدم موقعي"), systemImage: "location.fill"); Spacer(); if model.locating { ProgressView() } } }
                     if let n = model.locationNote { Text(n).font(.footnote).foregroundStyle(.secondary) }
-                    NavigationLink { CityPicker() } label: { LabeledContent("المدينة", value: model.prefs.place.name) }
-                    Picker("طريقة الحساب", selection: $model.prefs.method) { ForEach(Method.allCases) { Text($0.name).tag($0) } }
-                    Picker("العصر", selection: $model.prefs.hanafi) { Text("الجمهور").tag(false); Text("الحنفي").tag(true) }
-                    Picker("تعديل الهجري", selection: $model.prefs.hijriShift) { Text("ناقص يوم").tag(-1); Text("بدون").tag(0); Text("زايد يوم").tag(1) }
+                    NavigationLink { CityPicker() } label: { LabeledContent(tr("المدينة"), value: model.prefs.place.title) }
+                    Picker(tr("طريقة الحساب"), selection: $model.prefs.method) { ForEach(Method.allCases) { Text($0.name).tag($0) } }
+                    Picker(tr("العصر"), selection: $model.prefs.hanafi) { Text(tr("الجمهور")).tag(false); Text(tr("الحنفي")).tag(true) }
+                    Picker(tr("تعديل الهجري"), selection: $model.prefs.hijriShift) { Text(tr("ناقص يوم")).tag(-1); Text(tr("بدون")).tag(0); Text(tr("زايد يوم")).tag(1) }
                 }
                 Section {
-                    NavigationLink { AlertsView() } label: { LabeledContent("الأذان والإقامة", value: AlertsView.summary(model.prefs)) }
-                    toggle("أذكار الصباح", \.notifyMorning); if model.prefs.notifyMorning { time("وقت الصباح", \.morningAt) }
-                    toggle("أذكار المساء", \.notifyEvening); if model.prefs.notifyEvening { time("وقت المساء", \.eveningAt) }
-                    toggle("أذكار النوم", \.notifySleep); if model.prefs.notifySleep { time("وقت النوم", \.sleepAt) }
-                    toggle("سورة الكهف يوم الجمعة", \.notifyKahf)
-                    toggle("تذكير وردك من القرآن", \.notifyQuran)
-                } header: { Text("التنبيهات") } footer: {
-                    if denied { Text("التنبيهات مقفلة للتطبيق. فعّلها من إعدادات الآيفون ثم ارجع.") }
-                    else { Text("تذكير القرآن يتعلّم الوقت اللي تقرأ فيه عادة، ويجيك فيه.") }
+                    NavigationLink { AlertsView() } label: { LabeledContent(tr("الأذان والإقامة"), value: AlertsView.summary(model.prefs)) }
+                    toggle(tr("أذكار الصباح"), \.notifyMorning); if model.prefs.notifyMorning { time(tr("وقت الصباح"), \.morningAt) }
+                    toggle(tr("أذكار المساء"), \.notifyEvening); if model.prefs.notifyEvening { time(tr("وقت المساء"), \.eveningAt) }
+                    toggle(tr("أذكار النوم"), \.notifySleep); if model.prefs.notifySleep { time(tr("وقت النوم"), \.sleepAt) }
+                    toggle(tr("سورة الكهف يوم الجمعة"), \.notifyKahf)
+                    toggle(tr("تذكير وردك من القرآن"), \.notifyQuran)
+                } header: { Text(tr("التنبيهات")) } footer: {
+                    if denied { Text(tr("التنبيهات مقفلة للتطبيق. فعّلها من إعدادات الآيفون ثم ارجع.")) }
+                    else { Text(tr("تذكير القرآن يتعلّم الوقت اللي تقرأ فيه عادة، ويجيك فيه.")) }
                 }
-                Section("الحجر") {
+                Section(tr("الحجر")) {
                     HStack(spacing: 0) {
                         stoneButton(nil)
                         ForEach(Stone.allCases) { stoneButton($0) }
                     }
                     .buttonStyle(.plain)
-                    Text(model.prefs.fixedStone == nil ? "يتبدّل مع كل صلاة" : model.prefs.fixedStone!.name).font(.subheadline).foregroundStyle(.secondary)
+                    Text(model.prefs.fixedStone == nil ? tr("يتبدّل مع كل صلاة") : model.prefs.fixedStone!.name).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Section {
-                    toggle("اليوم الهجري على الأيقونة", \.hijriBadge)
-                    NavigationLink("أيقونة التطبيق") { IconsView().navigationTitle("أيقونة التطبيق") }
-                } header: { Text("شاشة الجوال") } footer: { Text("رقم صغير على أيقونة نَظْم يتبدّل كل ليلة، بدون أي تنبيه.") }
+                    toggle(tr("اليوم الهجري على الأيقونة"), \.hijriBadge)
+                    NavigationLink(tr("أيقونة التطبيق")) { IconsView().navigationTitle(tr("أيقونة التطبيق")) }
+                } header: { Text(tr("شاشة الجوال")) } footer: { Text(tr("رقم صغير على أيقونة نَظْم يتبدّل كل ليلة، بدون أي تنبيه.")) }
                 Section {
-                    Picker("اللغة", selection: Binding(get: { Lang.chosen }, set: { Lang.chosen = $0; model.refresh(force: true); Notifier.reschedule(model.prefs) })) { Text("حسب الجهاز").tag(Lang?.none); ForEach(Lang.allCases) { Text(verbatim: $0.name).tag(Lang?.some($0)) } }
-                    NavigationLink { SyncView().navigationTitle("المزامنة والنسخ").navigationBarTitleDisplayMode(.inline) } label: { Label("المزامنة والنسخ", systemImage: "arrow.triangle.2.circlepath.icloud") }
+                    Picker(tr("اللغة"), selection: Binding(get: { Lang.chosen }, set: { Lang.chosen = $0; model.refresh(force: true); Notifier.reschedule(model.prefs) })) { Text(tr("حسب الجهاز")).tag(Lang?.none); ForEach(Lang.allCases) { Text(verbatim: $0.name).tag(Lang?.some($0)) } }
+                    NavigationLink { SyncView().navigationTitle(tr("المزامنة والنسخ")).navigationBarTitleDisplayMode(.inline) } label: { Label(tr("المزامنة والنسخ"), systemImage: "arrow.triangle.2.circlepath.icloud") }
                 }
-                Section("القراءة والإحساس") {
+                Section(tr("القراءة والإحساس")) {
                     VStack(alignment: .leading) {
-                        Text("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ").font(.dhikr(model.prefs.fontSize)).frame(maxWidth: .infinity)
-                        Slider(value: $model.prefs.fontSize, in: 20...46, step: 1) { Text("حجم الخط") }
+                        Text("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ").font(.dhikr(model.prefs.fontSize)).arabic().frame(maxWidth: .infinity)
+                        Slider(value: $model.prefs.fontSize, in: 20...46, step: 1) { Text(tr("حجم الخط")) }
                     }
-                    Toggle("اهتزاز مع كل خرزة", isOn: $model.prefs.haptics)
-                    Toggle("صوت الخرز", isOn: $model.prefs.sound)
+                    Toggle(tr("اهتزاز مع كل خرزة"), isOn: $model.prefs.haptics)
+                    Toggle(tr("صوت الخرز"), isOn: $model.prefs.sound)
                 }
                 Section {
-                    LabeledContent("الأذكار", value: "حصن المسلم")
-                    LabeledContent("المصحف", value: "رواية حفص عن عاصم")
-                    NavigationLink("المصادر والتراخيص") { SourcesView() }
-                } header: { Text("عن نَظْم") } footer: {
-                    HStack(spacing: 6) { Text("برمجة وتطوير").foregroundStyle(.secondary); Text("·"); Text("منصة كون").fontWeight(.semibold).foregroundStyle(.white) }
+                    LabeledContent(tr("الأذكار"), value: tr("حصن المسلم"))
+                    LabeledContent(tr("المصحف"), value: tr("رواية حفص عن عاصم"))
+                    NavigationLink(tr("المصادر والتراخيص")) { SourcesView() }
+                } header: { Text(tr("عن نَظْم")) } footer: {
+                    HStack(spacing: 6) { Text(tr("برمجة وتطوير")).foregroundStyle(.secondary); Text("·"); Text(tr("منصة كون")).fontWeight(.semibold).foregroundStyle(.white) }
                         .font(.footnote).frame(maxWidth: .infinity).padding(.top, 22)
                 }
             }
-            .navigationTitle("الإعدادات").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }
+            .navigationTitle(tr("الإعدادات")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("تم")) { dismiss() } } }
             .sheet(isPresented: $pay) { NafisView().modifier(SheetLook(dark: true, tint: model.stone.tint)) }
         }
     }
@@ -87,7 +87,7 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity).frame(height: 54).contentShape(Rectangle())
         }
-        .accessibilityLabel(s?.name ?? "تلقائي").accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(s?.name ?? tr("تلقائي")).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -96,35 +96,35 @@ struct CityPicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var q = ""
     var body: some View {
-        List(Place.cities.filter { q.isEmpty || Library.plain($0.name).contains(Library.plain(q)) }, id: \.self) { p in
+        List(Place.cities.filter { q.isEmpty || Library.plain($0.name).contains(Library.plain(q)) || $0.title.localizedCaseInsensitiveContains(q) }, id: \.self) { p in
             Button { model.prefs.place = p; model.prefs.placeChosen = true; dismiss() } label: {
-                HStack { Text(p.name).foregroundStyle(.white); Spacer(); if p.name == model.prefs.place.name { Image(systemName: "checkmark").foregroundStyle(.tint) } }
+                HStack { Text(p.title).foregroundStyle(.white); Spacer(); if p.name == model.prefs.place.name { Image(systemName: "checkmark").foregroundStyle(.tint) } }
             }
         }
-        .searchable(text: $q, prompt: "ابحث عن مدينة").navigationTitle("المدينة")
+        .searchable(text: $q, prompt: tr("ابحث عن مدينة")).navigationTitle(tr("المدينة"))
     }
 }
 
 struct SourcesView: View {
     var body: some View {
         List {
-            Section("النصوص") {
-                Text("الأذكار: كتاب حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني رحمه الله، عن Hisn-Muslim-Json و hisn_almuslim_json و Morning-And-Evening-Adhkar-DB (MIT).")
-                Text("الأحاديث والتخريج: صحيح البخاري ومسلم والسنن الأربع، عن hadith-api لـ Fawaz Ahmed.")
-                Text("المصحف: مصحف المدينة برواية حفص، مجمع الملك فهد لطباعة المصحف الشريف.")
-                Text("التفسير: التفسير الميسر، مجمع الملك فهد. ومعاني الكلمات: السراج في بيان غريب القرآن للشيخ محمد الخضيري.")
+            Section(tr("النصوص")) {
+                Text(tr("الأذكار: كتاب حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني رحمه الله، عن Hisn-Muslim-Json و hisn_almuslim_json و Morning-And-Evening-Adhkar-DB (MIT)."))
+                Text(tr("الأحاديث والتخريج: صحيح البخاري ومسلم والسنن الأربع، عن hadith-api لـ Fawaz Ahmed."))
+                Text(tr("المصحف: مصحف المدينة برواية حفص، مجمع الملك فهد لطباعة المصحف الشريف."))
+                Text(tr("التفسير: التفسير الميسر، مجمع الملك فهد. ومعاني الكلمات: السراج في بيان غريب القرآن للشيخ محمد الخضيري."))
             }
-            Section("الصوت") {
-                Text("التلاوات: everyayah.com. وتوقيت الكلمات: quran-align لـ Colin Fair (CC BY 4.0).")
-                Text("التسميع والاختبار و«وش هالآية؟»: نموذج Tilawa للتعرّف على التلاوة (MIT)، ويشتغل على جهازك بدون ما يرسل صوتك.")
+            Section(tr("الصوت")) {
+                Text(tr("التلاوات: everyayah.com. وتوقيت الكلمات: quran-align لـ Colin Fair (CC BY 4.0)."))
+                Text(tr("التسميع والاختبار و«وش هالآية؟»: نموذج Tilawa للتعرّف على التلاوة (MIT)، ويشتغل على جهازك بدون ما يرسل صوتك."))
             }
-            Section("الخطوط") {
-                Text("خط حفص وخط صفحات المصحف QCF4: مجمع الملك فهد لطباعة المصحف الشريف، جميع الحقوق محفوظة للمجمع.")
-                Text("Amiri، وخط ودجت شاشة القفل (مبني على Alexandria): رخصة SIL Open Font License 1.1.")
+            Section(tr("الخطوط")) {
+                Text(tr("خط حفص وخط صفحات المصحف QCF4: مجمع الملك فهد لطباعة المصحف الشريف، جميع الحقوق محفوظة للمجمع."))
+                Text(tr("Amiri، وخط ودجت شاشة القفل (مبني على Alexandria): رخصة SIL Open Font License 1.1."))
             }
-            Section("المواقيت") { Text("Adhan Swift من Batoul Apps (MIT).") }
-            Section { Text("إذا لاحظت خطأ في نص، بلّغنا عشان نصححه.").foregroundStyle(.secondary) }
+            Section(tr("المواقيت")) { Text(tr("Adhan Swift من Batoul Apps (MIT).")) }
+            Section { Text(tr("إذا لاحظت خطأ في نص، بلّغنا عشان نصححه.")).foregroundStyle(.secondary) }
         }
-        .font(.subheadline).navigationTitle("المصادر والتراخيص").navigationBarTitleDisplayMode(.inline)
+        .font(.subheadline).navigationTitle(tr("المصادر والتراخيص")).navigationBarTitleDisplayMode(.inline)
     }
 }

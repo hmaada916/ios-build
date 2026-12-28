@@ -39,8 +39,8 @@ final class FamilyStore: ObservableObject {
     }
     func demo() {
         guard RootView.shot != nil else { return }
-        let t = Self.now; var c = Family(id: "demo", name: "ختمة بيت الوالد", start: t - 86400 * 9, days: 30, at: t)
-        for (i, n) in ["سعود", "أمي", "نورة", "أبوي", "فهد"].enumerated() { c.members.append(.init(id: "m\(i)", name: n, stone: i, at: t + i)) }
+        let t = Self.now; var c = Family(id: "demo", name: tr("ختمة بيت الوالد"), start: t - 86400 * 9, days: 30, at: t)
+        for (i, n) in [tr(data: "سعود"), tr(data: "أمي"), tr("نورة"), tr("أبوي"), tr("فهد")].enumerated() { c.members.append(.init(id: "m\(i)", name: n, stone: i, at: t + i)) }
         c.deal(now: t); c.me = "m0"; for j in [0, 1, 2, 6, 7, 8, 9, 12, 13, 18, 19, 20, 24] { c.mark(j, true, now: t) }; data.list = [c]
     }
 }
@@ -66,9 +66,9 @@ struct FamilyView: View {
                         Menu {
                             ForEach(Array(store.data.list.enumerated()), id: \.element.id) { i, x in Button { at = i } label: { if i == at { Label(x.name, systemImage: "checkmark") } else { Text(x.name) } } }
                             Divider()
-                            Button { make = true } label: { Label("ختمة جديدة", systemImage: "plus") }
-                            if let c { Button(role: .destructive) { store.data.list.removeAll { $0.id == c.id }; at = 0 } label: { Label("اطلع من \(c.name)", systemImage: "trash") } }
-                        } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("خيارات")
+                            Button { make = true } label: { Label(tr("ختمة جديدة"), systemImage: "plus") }
+                            if let c { Button(role: .destructive) { store.data.list.removeAll { $0.id == c.id }; at = 0 } label: { Label(tr("اطلع من \(c.name)"), systemImage: "trash") } }
+                        } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel(tr("خيارات"))
                     }
                 }
             }
@@ -77,7 +77,7 @@ struct FamilyView: View {
             .sheet(isPresented: $people) { if let c { FamilyPeople(id: c.id).modifier(SheetLook(dark: true, tint: Stone.amber.tint)).presentationDetents([.medium, .large]) } }
             .sheet(isPresented: $qr) { if let c { FamilyQR(c: c).modifier(SheetLook(dark: true, tint: Stone.amber.tint)).presentationDetents([.medium, .large]) } }
             .sheet(isPresented: Binding(get: { send != nil }, set: { if !$0 { send = nil } })) { ShareItem(text: send ?? "").presentationDetents([.medium, .large]) }
-            .alert(store.note ?? "", isPresented: Binding(get: { store.note != nil }, set: { if !$0 { store.note = nil } })) { Button("تمام") {} }
+            .alert(store.note ?? "", isPresented: Binding(get: { store.note != nil }, set: { if !$0 { store.note = nil } })) { Button(tr("تمام")) {} }
             .onAppear { paint() }.onChange(of: store.data) { _ in paint() }.onChange(of: at) { _ in paint() }
     }
     private func paint() {
@@ -88,14 +88,14 @@ struct FamilyView: View {
     private var empty: some View {
         VStack(spacing: 18) {
             HStack(spacing: -14) { ForEach(Array(Stone.allCases.enumerated()), id: \.offset) { i, s in GemIcon(stone: s, lit: true, size: i == 2 ? 110 : 78).frame(width: i == 2 ? 88 : 66, height: 110) } }.padding(.top, 20)
-            Text("اختموا سوا").font(.title.bold())
-            Text("ثلاثين جزء تتوزع على أهلك أو ربعك. كل واحد ينوّر أجزاءه، ويرسل تحديثه بالواتساب. بدون حسابات ولا تسجيل.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button { make = true } label: { Text("ابدأ ختمة").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().padding(.top, 6)
-            paste("وصلتك دعوة؟ انسخ الرسالة كاملة ثم الصقها هنا.")
+            Text(tr("اختموا سوا")).font(.title.bold())
+            Text(tr("ثلاثين جزء تتوزع على أهلك أو ربعك. كل واحد ينوّر أجزاءه، ويرسل تحديثه بالواتساب. بدون حسابات ولا تسجيل.")).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Button { make = true } label: { Text(tr("ابدأ ختمة")).font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().padding(.top, 6)
+            paste(tr("وصلتك دعوة؟ انسخ الرسالة كاملة ثم الصقها هنا."))
         }
         .padding(24)
     }
-    private func paste(_ t: LocalizedStringKey) -> some View {
+    private func paste(_ t: String) -> some View {
         HStack(spacing: 14) {
             Text(t).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             PasteButton(payloadType: String.self) { l in let s = l.joined(separator: "\n"); Task { @MainActor in store.receive(s) } }.buttonBorderShape(.capsule).labelStyle(.titleAndIcon)
@@ -111,19 +111,19 @@ struct FamilyView: View {
                     .gesture(DragGesture(minimumDistance: 4).onChanged { ring.drag($0.translation.width) }.onEnded { ring.release($0.predictedEndTranslation.width - $0.translation.width, back: false) })
                 VStack(spacing: 0) {
                     Text(verbatim: "\(c.done)").font(.system(size: 54, weight: .semibold, design: .rounded)).monospacedDigit().numberRoll(c.done)
-                    Text("من 30 جزء").font(.subheadline).foregroundStyle(.secondary)
+                    Text(tr("من 30 جزء")).font(.subheadline).foregroundStyle(.secondary)
                 }
                 .offset(y: -6).allowsHitTesting(false)
             }
-            .accessibilityElement(children: .ignore).accessibilityLabel("تقدم ختمة العائلة").accessibilityValue("\(c.done) من 30").padding(.bottom, -14)
+            .accessibilityElement(children: .ignore).accessibilityLabel(tr("تقدم ختمة العائلة")).accessibilityValue(tr("\(c.done) من 30")).padding(.bottom, -14)
             VStack(spacing: 2) { Text(c.name).font(.title2.bold()); Text(verbatim: "\(tr("الختمة \(c.round)")) · \(c.done >= 30 ? tr("ختمتوا، تقبّل الله") : (left == 0 ? tr("انتهت المدة، كمّلوا") : tr("باقي \(Fmt.days(left))")))").font(.subheadline).foregroundStyle(.secondary) }
-            if c.done >= 30 { Button { store.edit(c.id) { $0.again(now: FamilyStore.now) } } label: { Text("ابدأوا ختمة ثانية").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton() }
+            if c.done >= 30 { Button { store.edit(c.id) { $0.again(now: FamilyStore.now) } } label: { Text(tr("ابدأوا ختمة ثانية")).font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton() }
             if !me.isEmpty { mine(c, me) }
             HStack(spacing: 10) {
-                Button { send = FamilyStore.message(c) } label: { Label("أرسل التحديث", systemImage: "paperplane.fill").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
-                Button { qr = true } label: { Image(systemName: "qrcode").font(.title3).padding(.vertical, 5) }.quietButton().accessibilityLabel("رمز للكاميرا")
+                Button { send = FamilyStore.message(c) } label: { Label(tr("أرسل التحديث"), systemImage: "paperplane.fill").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
+                Button { qr = true } label: { Image(systemName: "qrcode").font(.title3).padding(.vertical, 5) }.quietButton().accessibilityLabel(tr("رمز للكاميرا"))
             }
-            paste("وصلك تحديث من واحد منهم؟")
+            paste(tr("وصلك تحديث من واحد منهم؟"))
             race(c)
             all(c)
         }
@@ -132,25 +132,25 @@ struct FamilyView: View {
 
     private func mine(_ c: Family, _ l: [Int]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Text("أجزائي").font(.headline); Spacer(); Text(verbatim: "\(l.filter { c.parts[$0].done }.count) / \(l.count)").monospacedDigit().foregroundStyle(.secondary) }
+            HStack { Text(tr("أجزائي")).font(.headline); Spacer(); Text(verbatim: "\(l.filter { c.parts[$0].done }.count) / \(l.count)").monospacedDigit().foregroundStyle(.secondary) }
             ForEach(l, id: \.self) { j in
                 let on = c.parts[j].done, a = Mushaf.shared.juz[j]
                 HStack(spacing: 14) {
                     Button { store.edit(c.id) { $0.mark(j, !on, now: FamilyStore.now) }; if !on { Feel.shared.milestone(model.prefs) } } label: { GemIcon(stone: Stone.allCases[c.member(c.me)?.stone ?? 0], lit: on, size: on ? 58 : 40).frame(width: 46, height: 46) }
-                        .buttonStyle(Press()).accessibilityLabel("خلّصت الجزء \(j + 1)").accessibilityAddTraits(on ? .isSelected : [])
-                    VStack(alignment: .leading, spacing: 1) { Text("الجزء \(j + 1)").font(.body.weight(.semibold)); Text("يبدأ من سورة \(Mushaf.shared.title(Mushaf.shared.place(a).surah))").font(.footnote).foregroundStyle(.secondary) }
+                        .buttonStyle(Press()).accessibilityLabel(tr("خلّصت الجزء \(j + 1)")).accessibilityAddTraits(on ? .isSelected : [])
+                    VStack(alignment: .leading, spacing: 1) { Text(tr("الجزء \(j + 1)")).font(.body.weight(.semibold)); Text(tr("يبدأ من سورة \(Mushaf.shared.title(Mushaf.shared.place(a).surah))")).font(.footnote).foregroundStyle(.secondary) }
                     Spacer(minLength: 0)
-                    Button { model.go(MushafStart(page: Mushaf.shared.page(ofAyah: a), ayah: a)) } label: { Text("اقرأ").font(.subheadline.weight(.semibold)) }.quietButton()
+                    Button { model.go(MushafStart(page: Mushaf.shared.page(ofAyah: a), ayah: a)) } label: { Text(tr("اقرأ")).font(.subheadline.weight(.semibold)) }.quietButton()
                 }
             }
-            Text("اضغط الحجر إذا خلّصت الجزء، وأرسل التحديث لهم.").font(.footnote).foregroundStyle(.secondary)
+            Text(tr("اضغط الحجر إذا خلّصت الجزء، وأرسل التحديث لهم.")).font(.footnote).foregroundStyle(.secondary)
         }
         .padding(18).panel()
     }
     /// التحدي: من خلّص أكثر
     private func race(_ c: Family) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack { Text("التحدي").font(.headline); Spacer(); Button { people = true } label: { Label("الأعضاء", systemImage: "person.2.fill") }.font(.subheadline) }
+            HStack { Text(tr("التحدي")).font(.headline); Spacer(); Button { people = true } label: { Label(tr("الأعضاء"), systemImage: "person.2.fill") }.font(.subheadline) }
             ForEach(c.ranking) { m in
                 let n = c.parts(of: m.id).count, d = c.score(m.id)
                 HStack(spacing: 12) {
@@ -167,13 +167,13 @@ struct FamilyView: View {
     }
     private func all(_ c: Family) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("كل الأجزاء").font(.headline)
+            Text(tr("كل الأجزاء")).font(.headline)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 5), spacing: 12) {
                 ForEach(0..<30, id: \.self) { j in
                     let p = c.parts[j], who = c.member(p.who)
                     Menu {
-                        if p.who != nil { Button { store.edit(c.id) { $0.mark(j, !p.done, now: FamilyStore.now) } } label: { Label(p.done ? "رجّعه ما خلص" : "خلص", systemImage: p.done ? "arrow.uturn.backward" : "checkmark") } }
-                        Section("خلّه مع") { ForEach(c.members) { m in Button(m.name) { store.edit(c.id) { $0.take(j, m.id, now: FamilyStore.now) } } } }
+                        if p.who != nil { Button { store.edit(c.id) { $0.mark(j, !p.done, now: FamilyStore.now) } } label: { Label(p.done ? tr("رجّعه ما خلص") : tr("خلص"), systemImage: p.done ? "arrow.uturn.backward" : "checkmark") } }
+                        Section(tr("خلّه مع")) { ForEach(c.members) { m in Button(m.name) { store.edit(c.id) { $0.take(j, m.id, now: FamilyStore.now) } } } }
                     } label: {
                         VStack(spacing: 3) {
                             ZStack { GemIcon(stone: who.map { Stone.allCases[$0.stone] } ?? .moon, lit: p.done, size: p.done ? 58 : 42).opacity(who == nil ? 0.4 : 1); Text(verbatim: "\(j + 1)").font(.system(size: 15, weight: .bold, design: .rounded)).foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 2) }.frame(height: 46)
@@ -184,7 +184,7 @@ struct FamilyView: View {
                     .accessibilityLabel(Text(verbatim: "\(tr("الجزء \(j + 1)"))، \(who?.name ?? tr("فاضي"))"))
                 }
             }
-            if c.parts.contains(where: { $0.who == nil && !$0.done }) { Button { store.edit(c.id) { $0.deal(now: FamilyStore.now) } } label: { Label("وزّع الباقي بالتساوي", systemImage: "shuffle") }.quietButton() }
+            if c.parts.contains(where: { $0.who == nil && !$0.done }) { Button { store.edit(c.id) { $0.deal(now: FamilyStore.now) } } label: { Label(tr("وزّع الباقي بالتساوي"), systemImage: "shuffle") }.quietButton() }
         }
         .padding(18).panel()
     }
@@ -200,14 +200,14 @@ struct FamilyMaker: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { TextField("اسم الختمة", text: $name); TextField("اسمك", text: $model.prefs.name) }
-                Section { TextField("نورة، فهد، أمي", text: $others, axis: .vertical).lineLimit(1...4) } header: { Text("مين معك؟") } footer: { Text("اكتب أسماءهم وبينها فاصلة. وتقدر تزيدهم بعدين.") }
-                Section { Picker("المدة", selection: $days) { ForEach([7, 10, 15, 30, 60], id: \.self) { Text(Fmt.days($0)).tag($0) } } }
+                Section { TextField(tr("اسم الختمة"), text: $name); TextField(tr("اسمك"), text: $model.prefs.name) }
+                Section { TextField(tr("نورة، فهد، أمي"), text: $others, axis: .vertical).lineLimit(1...4) } header: { Text(tr("مين معك؟")) } footer: { Text(tr("اكتب أسماءهم وبينها فاصلة. وتقدر تزيدهم بعدين.")) }
+                Section { Picker(tr("المدة"), selection: $days) { ForEach([7, 10, 15, 30, 60], id: \.self) { Text(Fmt.days($0)).tag($0) } } }
             }
-            .navigationTitle("ختمة جديدة").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("ختمة جديدة")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("ابدأ") { create() }.disabled(model.prefs.name.trimmingCharacters(in: .whitespaces).isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("إلغاء")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(tr("ابدأ")) { create() }.disabled(model.prefs.name.trimmingCharacters(in: .whitespaces).isEmpty || name.trimmingCharacters(in: .whitespaces).isEmpty) }
             }
         }
     }
@@ -225,11 +225,11 @@ struct FamilyJoin: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { ForEach(c.members) { m in Button { FamilyStore.shared.join(c, as: m.id, name: ""); if model.prefs.name.isEmpty { model.prefs.name = m.name }; dismiss() } label: { HStack(spacing: 14) { GemIcon(stone: Stone.allCases[m.stone], lit: true, size: 40).frame(width: 34, height: 34); Text(m.name).foregroundStyle(.white); Spacer(); Text(Fmt.ajza(c.parts(of: m.id).count)).font(.footnote).foregroundStyle(.secondary) } } } } header: { Text("أنت مين فيهم؟") }
-                Section { TextField("اسمك", text: $model.prefs.name); Button("انضم باسم جديد") { FamilyStore.shared.join(c, as: nil, name: model.prefs.name.trimmingCharacters(in: .whitespaces)); dismiss() }.disabled(model.prefs.name.trimmingCharacters(in: .whitespaces).isEmpty) } footer: { Text("بعد ما تنضم خذ أي جزء فاضي، وأرسل لهم التحديث.") }
+                Section { ForEach(c.members) { m in Button { FamilyStore.shared.join(c, as: m.id, name: ""); if model.prefs.name.isEmpty { model.prefs.name = m.name }; dismiss() } label: { HStack(spacing: 14) { GemIcon(stone: Stone.allCases[m.stone], lit: true, size: 40).frame(width: 34, height: 34); Text(m.name).foregroundStyle(.white); Spacer(); Text(Fmt.ajza(c.parts(of: m.id).count)).font(.footnote).foregroundStyle(.secondary) } } } } header: { Text(tr("أنت مين فيهم؟")) }
+                Section { TextField(tr("اسمك"), text: $model.prefs.name); Button(tr("انضم باسم جديد")) { FamilyStore.shared.join(c, as: nil, name: model.prefs.name.trimmingCharacters(in: .whitespaces)); dismiss() }.disabled(model.prefs.name.trimmingCharacters(in: .whitespaces).isEmpty) } footer: { Text(tr("بعد ما تنضم خذ أي جزء فاضي، وأرسل لهم التحديث.")) }
             }
             .navigationTitle(c.name).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إلغاء") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("إلغاء")) { dismiss() } } }
         }
     }
 }
@@ -245,17 +245,17 @@ struct FamilyPeople: View {
                     Section {
                         ForEach(c.members) { m in
                             HStack(spacing: 14) {
-                                Button { store.edit(id) { x in if let i = x.members.firstIndex(where: { $0.id == m.id }) { x.members[i].stone = (m.stone + 1) % 5; x.members[i].at = FamilyStore.now } } } label: { GemIcon(stone: Stone.allCases[m.stone], lit: true, size: 40).frame(width: 34, height: 34) }.buttonStyle(.plain).accessibilityLabel("غيّر حجر \(m.name)")
+                                Button { store.edit(id) { x in if let i = x.members.firstIndex(where: { $0.id == m.id }) { x.members[i].stone = (m.stone + 1) % 5; x.members[i].at = FamilyStore.now } } } label: { GemIcon(stone: Stone.allCases[m.stone], lit: true, size: 40).frame(width: 34, height: 34) }.buttonStyle(.plain).accessibilityLabel(tr("غيّر حجر \(m.name)"))
                                 Text(m.name); Spacer(); Text(Fmt.ajza(c.parts(of: m.id).count)).font(.footnote).foregroundStyle(.secondary)
                             }
                         }
                         .onDelete { s in for m in s.map({ c.members[$0] }) where m.id != c.me { store.edit(id) { $0.remove(m.id, now: FamilyStore.now) } } }
-                    } footer: { Text("اضغط الحجر يتغيّر لونه، واسحب الاسم عشان تشيله وتفضى أجزاؤه.") }
-                    Section { TextField("اسم جديد", text: $name); Button("أضفه") { store.edit(id) { x in x.members.append(.init(id: Family.code(6), name: String(name.trimmingCharacters(in: .whitespaces).prefix(24)), stone: x.members.count % 5, at: FamilyStore.now)) }; name = "" }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty) }
+                    } footer: { Text(tr("اضغط الحجر يتغيّر لونه، واسحب الاسم عشان تشيله وتفضى أجزاؤه.")) }
+                    Section { TextField(tr("اسم جديد"), text: $name); Button(tr("أضفه")) { store.edit(id) { x in x.members.append(.init(id: Family.code(6), name: String(name.trimmingCharacters(in: .whitespaces).prefix(24)), stone: x.members.count % 5, at: FamilyStore.now)) }; name = "" }.disabled(name.trimmingCharacters(in: .whitespaces).isEmpty) }
                 }
             }
-            .navigationTitle("الأعضاء").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }
+            .navigationTitle(tr("الأعضاء")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("تم")) { dismiss() } } }
         }
     }
 }
@@ -267,7 +267,7 @@ struct FamilyQR: View {
         VStack(spacing: 18) {
             Text(c.name).font(.title2.bold())
             Group { if let image { Image(uiImage: image).interpolation(.none).resizable().scaledToFit() } else { ProgressView() } }.frame(width: 260, height: 260).padding(16).background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            Text("يفتح كاميرته على الرمز، ويطلع له نَظْم على ختمتكم.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(tr("يفتح كاميرته على الرمز، ويطلع له نَظْم على ختمتكم.")).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding(28).frame(maxWidth: .infinity, maxHeight: .infinity).background(Backdrop(stone: .amber, center: .top))
         .task {

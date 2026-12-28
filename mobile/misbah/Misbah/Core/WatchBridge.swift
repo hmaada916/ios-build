@@ -51,16 +51,16 @@ struct WatchGuide: View {
         List {
             Section { WatchPicture(moment: model.moment, done: model.today.prayers).frame(maxWidth: .infinity).padding(.vertical, 14) }.listRowBackground(Color.clear)
             Section { state }.row()
-            Section("على معصمك") {
-                line("location.north.fill", "الصلاة القادمة والباقي عليها، وخرزة لكل صلاة تضغطها إذا صلّيت.")
-                line("circle.hexagongrid.fill", "سبحة: اضغط، أو لف التاج، أو ضم أصبعينك (Series 9 وفوق). ومع كل خرزة نبضة.")
-                line("sun.horizon.fill", "وردك اليومي: أذكار الصباح والمساء وبعد الصلاة والنوم، ووردك من الختمة.")
-                line("clock.fill", "وعلى وجه الساعة: الصلاة القادمة، والتاريخ، وأذكار الوقت، والقمر.")
+            Section(tr("على معصمك")) {
+                line("location.north.fill", tr("الصلاة القادمة والباقي عليها، وخرزة لكل صلاة تضغطها إذا صلّيت."))
+                line("circle.hexagongrid.fill", tr("سبحة: اضغط، أو لف التاج، أو ضم أصبعينك (Series 9 وفوق). ومع كل خرزة نبضة."))
+                line("sun.horizon.fill", tr("وردك اليومي: أذكار الصباح والمساء وبعد الصلاة والنوم، ووردك من الختمة."))
+                line("clock.fill", tr("وعلى وجه الساعة: الصلاة القادمة، والتاريخ، وأذكار الوقت، والقمر."))
             }
             .row()
             if !link.installed {
-                Section("كيف ينزل") {
-                    step(1, "افتح تطبيق Watch على الآيفون."); step(2, "انزل لتحت إلى «التطبيقات المتوفرة»."); step(3, "اضغط «تثبيت» جنب نَظْم.")
+                Section(tr("كيف ينزل")) {
+                    step(1, tr("افتح تطبيق Watch على الآيفون.")); step(2, tr("انزل لتحت إلى «التطبيقات المتوفرة».")); step(3, tr("اضغط «تثبيت» جنب نَظْم."))
                 }
                 .row()
             }
@@ -68,12 +68,12 @@ struct WatchGuide: View {
         .scrollContentBackground(.hidden).background(Backdrop(stone: .moon, center: .top))
     }
     @ViewBuilder private var state: some View {
-        if link.installed { Label("نَظْم على ساعتك، وتسبيحك وصلواتك توصل للجوال لحالها.", systemImage: "checkmark.circle.fill").foregroundStyle(.tint) }
-        else if link.paired { Label("ساعتك مربوطة، بس نَظْم ما نزل عليها.", systemImage: "applewatch") }
-        else { Label("ما لقينا ساعة مربوطة بهذا الآيفون.", systemImage: "applewatch.slash") }
+        if link.installed { Label(tr("نَظْم على ساعتك، وتسبيحك وصلواتك توصل للجوال لحالها."), systemImage: "checkmark.circle.fill").foregroundStyle(.tint) }
+        else if link.paired { Label(tr("ساعتك مربوطة، بس نَظْم ما نزل عليها."), systemImage: "applewatch") }
+        else { Label(tr("ما لقينا ساعة مربوطة بهذا الآيفون."), systemImage: "applewatch.slash") }
     }
-    private func line(_ i: String, _ t: LocalizedStringKey) -> some View { HStack(alignment: .firstTextBaseline, spacing: 14) { Image(systemName: i).foregroundStyle(.tint).frame(width: 26); Text(t).lineSpacing(4) }.padding(.vertical, 4) }
-    private func step(_ n: Int, _ t: LocalizedStringKey) -> some View { HStack(spacing: 14) { Text(verbatim: "\(n)").font(.headline.monospacedDigit()).foregroundStyle(.tint).frame(width: 26); Text(t) }.padding(.vertical, 4) }
+    private func line(_ i: String, _ t: String) -> some View { HStack(alignment: .firstTextBaseline, spacing: 14) { Image(systemName: i).foregroundStyle(.tint).frame(width: 26); Text(t).lineSpacing(4) }.padding(.vertical, 4) }
+    private func step(_ n: Int, _ t: String) -> some View { HStack(spacing: 14) { Text(verbatim: "\(n)").font(.headline.monospacedDigit()).foregroundStyle(.tint).frame(width: 26); Text(t) }.padding(.vertical, 4) }
 }
 /// رسم الساعة وعليها شاشة الصلاة
 private struct WatchPicture: View {
@@ -91,7 +91,7 @@ private struct WatchPicture: View {
                     let a = Double(s.rawValue) / 5 * 2 * .pi - .pi / 2, on = moment?.next == s
                     GemIcon(stone: s.stone, lit: on || done.contains(s.rawValue), size: on ? 46 : 34).frame(width: 46, height: 46).offset(x: cos(a) * 66, y: sin(a) * 66)
                 }
-                if let m = moment { VStack(spacing: 1) { Text(tr(data: m.next.name)).font(.headline).foregroundStyle(m.next.stone.tint); Text(verbatim: Fmt.time(m.nextTime, m.today.place.timeZone)).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit() } }
+                if let m = moment { VStack(spacing: 1) { Text(m.next.name).font(.headline).foregroundStyle(m.next.stone.tint); Text(verbatim: Fmt.time(m.nextTime, m.today.place.timeZone)).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit() } }
             }
             .frame(width: w, height: h).clipShape(RoundedRectangle(cornerRadius: 43, style: .continuous))
         }

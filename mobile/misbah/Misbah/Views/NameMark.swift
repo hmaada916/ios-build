@@ -27,7 +27,7 @@ struct NameMark: View {
         }
         .frame(width: b.width * k + pad * 2, height: b.height * k + pad * 2).padding(-pad)
         .environment(\.layoutDirection, .leftToRight)
-        .accessibilityElement().accessibilityLabel(pro ? "نَظْم برو" : "نَظْم")
+        .accessibilityElement().accessibilityLabel(pro ? tr("نَظْم برو") : tr("نَظْم"))
     }
 
     /// للورق (PDF): بدون توهّج، والنقاط بلون ثاني. at: منتصف الاسم

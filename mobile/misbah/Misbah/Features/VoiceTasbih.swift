@@ -17,8 +17,8 @@ final class VoiceCounter: ObservableObject {
     func start(_ phrase: String) async {
         let speech = await withCheckedContinuation { k in SFSpeechRecognizer.requestAuthorization { k.resume(returning: $0 == .authorized) } }
         let mic = await withCheckedContinuation { k in AVAudioSession.sharedInstance().requestRecordPermission { k.resume(returning: $0) } }
-        guard speech, mic else { note = "اسمح للتطبيق بالمايك والتعرف على الكلام من إعدادات الآيفون."; return }
-        guard let rec, rec.isAvailable else { note = "التعرف على الكلام غير متاح الحين. تأكد من الإنترنت."; return }
+        guard speech, mic else { note = tr("اسمح للتطبيق بالمايك والتعرف على الكلام من إعدادات الآيفون."); return }
+        guard let rec, rec.isAvailable else { note = tr("التعرف على الكلام غير متاح الحين. تأكد من الإنترنت."); return }
         words = Library.plain(phrase).split(separator: " ").map(String.init); note = nil
         do {
             let s = AVAudioSession.sharedInstance(); try s.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .mixWithOthers]); try? s.setAllowHapticsAndSystemSoundsDuringRecording(true); try s.setActive(true)
@@ -26,7 +26,7 @@ final class VoiceCounter: ObservableObject {
             listen(rec)
             i.installTap(onBus: 0, bufferSize: 2048, format: f) { [weak self] b, _ in self?.feed(b) }
             engine.prepare(); try engine.start(); on = true
-        } catch { note = "ما قدرنا نفتح المايك الحين."; stop() }
+        } catch { note = tr("ما قدرنا نفتح المايك الحين."); stop() }
     }
     private nonisolated func feed(_ b: AVAudioPCMBuffer) { box.value?.append(b) }
     private final class Box: @unchecked Sendable { private let l = NSLock(); private var v: SFSpeechAudioBufferRecognitionRequest?; var value: SFSpeechAudioBufferRecognitionRequest? { get { l.lock(); defer { l.unlock() }; return v } set { l.lock(); v = newValue; l.unlock() } } }
@@ -82,12 +82,12 @@ final class VoiceNotes: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func record(_ k: String) {
         if recording { rec?.stop(); rec = nil; recording = false; Library.audio(false); return }
         AVAudioSession.sharedInstance().requestRecordPermission { ok in Task { @MainActor in
-            guard ok else { self.note = "المايك مقفل للتطبيق. افتحه من إعدادات الآيفون."; return }
+            guard ok else { self.note = tr("المايك مقفل للتطبيق. افتحه من إعدادات الآيفون."); return }
             do {
                 let s = AVAudioSession.sharedInstance(); try s.setCategory(.playAndRecord, options: [.defaultToSpeaker]); try s.setActive(true)
                 let r = try AVAudioRecorder(url: Self.file(k), settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1, AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue])
                 r.record(forDuration: 180); self.rec = r; self.recording = true; self.note = nil
-            } catch { self.note = "ما قدرنا نسجّل الحين." }
+            } catch { self.note = tr("ما قدرنا نسجّل الحين.") }
         } }
     }
     func play(_ k: String) {

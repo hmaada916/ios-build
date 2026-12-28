@@ -27,7 +27,7 @@ final class Locator: NSObject, CLLocationManagerDelegate {
         if UserDefaults.standard.data(forKey: "place") != nil, l.distance(from: CLLocation(latitude: old.lat, longitude: old.lon)) < 3000 { return finish(old) }
         CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Locale(identifier: "ar")) { marks, _ in
             let k = marks?.first
-            let p = Place(name: k?.locality ?? k?.administrativeArea ?? "موقعي", lat: l.coordinate.latitude, lon: l.coordinate.longitude,
+            let p = Place(name: k?.locality ?? k?.administrativeArea ?? tr("موقعي"), lat: l.coordinate.latitude, lon: l.coordinate.longitude,
                           tz: k?.timeZone?.identifier ?? TimeZone.current.identifier, country: k?.isoCountryCode ?? old.country)
             if k != nil, let d = try? JSONEncoder().encode(p) { UserDefaults.standard.set(d, forKey: "place") }
             DispatchQueue.main.async { self.finish(p) }
@@ -60,9 +60,9 @@ struct LockBody: View {
     var body: some View {
         Group {
             if let d = e.data {
-                if family == .accessoryInline { Text(verbatim: face == .date ? "\(LockText.days[d.weekday]) \(d.dayNumber) \(d.month) \(d.year)" : "\(d.next.name) \(d.full(d.next))") }
+                if family == .accessoryInline { Text(verbatim: face == .date ? "\(LockText.day(d.weekday)) \(d.dayNumber) \(d.month) \(d.year)" : "\(d.next.name) \(d.full(d.next))") }
                 else { LockView(face: face, d: d, round: family == .accessoryCircular) }
-            } else { Text("افتح نَظْم") }
+            } else { Text(tr("افتح نَظْم")) }
         }
         .modifier(Instant()).modifier(NoBack()).widgetURL(face.link(e.data))
     }

@@ -42,7 +42,7 @@ struct LockGuide: View {
                 .background(LinearGradient(colors: [.white.opacity(0.13), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Stone.lapis.tint.opacity(on ? 0.9 : 0), lineWidth: 1.5))
         }
-        .buttonStyle(Press()).accessibilityLabel("\(f.title)\(r ? "، دائري" : "")").accessibilityIdentifier("lock-\(f.rawValue)\(r ? "-round" : "")").accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(Press()).accessibilityLabel("\(f.title)\(r ? tr("، دائري") : "")").accessibilityIdentifier("lock-\(f.rawValue)\(r ? "-round" : "")").accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /// شاشة قفل مصغّرة: الساعة وتحتها اللي اخترته
@@ -62,14 +62,14 @@ struct LockGuide: View {
                 .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(.white.opacity(0.16), lineWidth: 1))
         }
-        .accessibilityElement(children: .combine).accessibilityLabel("معاينة: \(wide.title)، و\(round.title)")
+        .accessibilityElement(children: .combine).accessibilityLabel(tr("معاينة: \(wide.title)، و\(round.title)"))
     }
     private var steps: some View {
         VStack(alignment: .leading, spacing: 9) {
-            ForEach(Array(["اضغط مطوّلًا على شاشة القفل، ثم «تخصيص».", "اختر شاشة القفل، واضغط المستطيل اللي تحت الساعة.", "اختر «نَظْم»، واسحب للشكل اللي تبيه."].enumerated()), id: \.offset) { i, s in
+            ForEach(Array([tr("اضغط مطوّلًا على شاشة القفل، ثم «تخصيص»."), tr("اختر شاشة القفل، واضغط المستطيل اللي تحت الساعة."), tr("اختر «نَظْم»، واسحب للشكل اللي تبيه.")].enumerated()), id: \.offset) { i, s in
                 HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(i + 1)").font(.subheadline.bold()).foregroundStyle(Stone.lapis.tint).frame(width: 14); Text(s).font(.subheadline) }
             }
-            if #available(iOS 17, *) { Text("أشكال التاريخ تقدر تخليها ميلادي: اضغطها وأنت تخصّص.").font(.footnote).foregroundStyle(.secondary).padding(.top, 2) }
+            if #available(iOS 17, *) { Text(tr("أشكال التاريخ تقدر تخليها ميلادي: اضغطها وأنت تخصّص.")).font(.footnote).foregroundStyle(.secondary).padding(.top, 2) }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).panel()
     }

@@ -186,12 +186,13 @@ extension CGPath {
 }
 
 struct MushafTheme: Identifiable, Equatable {
-    let id: String, name: String
+    let id: String, ar: String
+    var name: String { tr(data: ar) }
     let bg, ink, mut, plate, line, deep, soft: UIColor
     var dark = true, premium = false
     private static func h(_ v: Int) -> UIColor { UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1) }
     private init(_ id: String, _ n: String, _ c: [Int], dark: Bool = true, premium: Bool = false) {
-        self.id = id; name = n; bg = Self.h(c[0]); ink = Self.h(c[1]); mut = Self.h(c[2]); plate = Self.h(c[3]); line = Self.h(c[4]); deep = Self.h(c[5]); soft = Self.h(c[6]); self.dark = dark; self.premium = premium
+        self.id = id; ar = n; bg = Self.h(c[0]); ink = Self.h(c[1]); mut = Self.h(c[2]); plate = Self.h(c[3]); line = Self.h(c[4]); deep = Self.h(c[5]); soft = Self.h(c[6]); self.dark = dark; self.premium = premium
     }
     static let all: [MushafTheme] = [
         .init("night", "ليل", [0x1C1C1E, 0xFFFFFF, 0x8A8A90, 0x2B2C31, 0x717580, 0x18181A, 0x3A3B41]),

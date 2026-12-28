@@ -6,28 +6,28 @@ enum LockFace: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     private var info: (String, String, round: Bool, wide: Bool) {
         switch self {
-        case .next: return ("الصلاة القادمة", "وقت الصلاة القادمة، والباقي عليها.", true, true)
-        case .dateNext: return ("التاريخ والصلاة القادمة", "التاريخ، والصلاة القادمة، والباقي عليها.", false, true)
-        case .date: return ("التاريخ", "التاريخ الهجري أو الميلادي.", true, true)
-        case .day: return ("اليوم والتاريخ", "اسم اليوم مع التاريخ.", true, true)
-        case .number: return ("رقم اليوم", "رقم اليوم واسم الشهر فوقه.", true, true)
-        case .twoDate: return ("التاريخ مع صلاتين", "التاريخ مع الصلاة السابقة والقادمة.", false, true)
-        case .prev: return ("الصلاة السابقة", "وقت الصلاة السابقة، وكم مضى عليها.", true, true)
-        case .three: return ("ثلاث مواقيت", "اللي مضى، والقادم، واللي بعده.", false, true)
-        case .count: return ("عدّاد الصلاة", "ينزل قبل الأذان، ويطلع نص ساعة بعده مع علامة ✓.", false, true)
-        case .icon: return ("الصلاة القادمة بأيقونة", "أيقونة الوقت مع الاسم والباقي.", true, true)
-        case .short: return ("الصلاة القادمة مختصرة", "الاسم والوقت بسطر واحد كبير.", true, true)
-        case .morning: return ("الفجر والشروق والظهر", "ثلاث مواقيت، والنقطة على القادمة.", false, true)
-        case .evening: return ("العصر والمغرب والعشاء", "ثلاث مواقيت، والنقطة على القادمة.", false, true)
-        case .times1: return ("مواقيت الصلاة 1", "الفجر والشروق والظهر، مع إبراز القادمة.", false, true)
-        case .times2: return ("مواقيت الصلاة 2", "العصر والمغرب والعشاء، مع إبراز القادمة.", false, true)
-        case .all: return ("كل المواقيت", "ستة مواقيت بودجت واحد.", false, true)
-        case .today: return ("اليوم", "اسم اليوم مخطوط.", true, true)
-        case .moon: return ("حالة القمر", "شكل القمر الليلة مع اليوم الهجري.", true, true)
-        case .ramadan: return ("كم باقي على رمضان", "عدّ تنازلي لرمضان.", false, true)
-        case .athkar: return ("أذكار الوقت", "الصباح أو المساء أو النوم حسب الوقت. اضغطه يفتح وردك.", true, true)
-        case .dhikr: return ("أذكار منوّعة", "ذكر قصير يتبدّل كل ست ساعات.", false, true)
-        case .ayah: return ("آيات قرآنية", "آية قصيرة تتبدّل كل ست ساعات.", false, true)
+        case .next: return (tr("الصلاة القادمة"), tr("وقت الصلاة القادمة، والباقي عليها."), true, true)
+        case .dateNext: return (tr("التاريخ والصلاة القادمة"), tr("التاريخ، والصلاة القادمة، والباقي عليها."), false, true)
+        case .date: return (tr("التاريخ"), tr("التاريخ الهجري أو الميلادي."), true, true)
+        case .day: return (tr("اليوم والتاريخ"), tr("اسم اليوم مع التاريخ."), true, true)
+        case .number: return (tr("رقم اليوم"), tr("رقم اليوم واسم الشهر فوقه."), true, true)
+        case .twoDate: return (tr("التاريخ مع صلاتين"), tr("التاريخ مع الصلاة السابقة والقادمة."), false, true)
+        case .prev: return (tr("الصلاة السابقة"), tr("وقت الصلاة السابقة، وكم مضى عليها."), true, true)
+        case .three: return (tr("ثلاث مواقيت"), tr("اللي مضى، والقادم، واللي بعده."), false, true)
+        case .count: return (tr("عدّاد الصلاة"), tr("ينزل قبل الأذان، ويطلع نص ساعة بعده مع علامة ✓."), false, true)
+        case .icon: return (tr("الصلاة القادمة بأيقونة"), tr("أيقونة الوقت مع الاسم والباقي."), true, true)
+        case .short: return (tr("الصلاة القادمة مختصرة"), tr("الاسم والوقت بسطر واحد كبير."), true, true)
+        case .morning: return (tr("الفجر والشروق والظهر"), tr("ثلاث مواقيت، والنقطة على القادمة."), false, true)
+        case .evening: return (tr("العصر والمغرب والعشاء"), tr("ثلاث مواقيت، والنقطة على القادمة."), false, true)
+        case .times1: return (tr("مواقيت الصلاة 1"), tr("الفجر والشروق والظهر، مع إبراز القادمة."), false, true)
+        case .times2: return (tr("مواقيت الصلاة 2"), tr("العصر والمغرب والعشاء، مع إبراز القادمة."), false, true)
+        case .all: return (tr("كل المواقيت"), tr("ستة مواقيت بودجت واحد."), false, true)
+        case .today: return (tr("اليوم"), tr("اسم اليوم مخطوط."), true, true)
+        case .moon: return (tr("حالة القمر"), tr("شكل القمر الليلة مع اليوم الهجري."), true, true)
+        case .ramadan: return (tr("كم باقي على رمضان"), tr("عدّ تنازلي لرمضان."), false, true)
+        case .athkar: return (tr("أذكار الوقت"), tr("الصباح أو المساء أو النوم حسب الوقت. اضغطه يفتح وردك."), true, true)
+        case .dhikr: return (tr("أذكار منوّعة"), tr("ذكر قصير يتبدّل كل ست ساعات."), false, true)
+        case .ayah: return (tr("آيات قرآنية"), tr("آية قصيرة تتبدّل كل ست ساعات."), false, true)
         }
     }
     var title: String { info.0 }
@@ -50,12 +50,14 @@ enum LockFace: String, CaseIterable, Identifiable {
 
 /// ميقات واحد من الستة: الخمس والشروق
 struct LockSlot {
-    let short: String, symbol: String, time: Date, salah: Salah?
-    var name: String { "ال" + short }
+    let ar: String, symbol: String, time: Date, salah: Salah?
+    /// «فجر» للمكان الضيق و«الفجر» للواسع، وبالإنجليزي اسم واحد
+    var short: String { Lang.en ? name : ar }
+    var name: String { salah?.name ?? tr("الشروق") }
     static func day(_ t: DayTimes) -> [LockSlot] {
-        [LockSlot(short: "فجر", symbol: "sunrise.fill", time: t[.fajr], salah: .fajr), LockSlot(short: "شروق", symbol: "sun.horizon.fill", time: t.sunrise, salah: nil),
-         LockSlot(short: "ظهر", symbol: "sun.max.fill", time: t[.dhuhr], salah: .dhuhr), LockSlot(short: "عصر", symbol: "sun.min.fill", time: t[.asr], salah: .asr),
-         LockSlot(short: "مغرب", symbol: "sunset.fill", time: t[.maghrib], salah: .maghrib), LockSlot(short: "عشاء", symbol: "moon.stars.fill", time: t[.isha], salah: .isha)]
+        [LockSlot(ar: "فجر", symbol: "sunrise.fill", time: t[.fajr], salah: .fajr), LockSlot(ar: "شروق", symbol: "sun.horizon.fill", time: t.sunrise, salah: nil),
+         LockSlot(ar: "ظهر", symbol: "sun.max.fill", time: t[.dhuhr], salah: .dhuhr), LockSlot(ar: "عصر", symbol: "sun.min.fill", time: t[.asr], salah: .asr),
+         LockSlot(ar: "مغرب", symbol: "sunset.fill", time: t[.maghrib], salah: .maghrib), LockSlot(ar: "عشاء", symbol: "moon.stars.fill", time: t[.isha], salah: .isha)]
     }
 }
 
@@ -99,8 +101,8 @@ struct LockData {
     var monthNumber: Int { parts.month ?? 1 }
     var year: Int { parts.year ?? 1448 }
     var stamp: String { String(format: "%d-%02d-%02d", year, monthNumber, dayNumber) }
-    var month: String { (hijri ? LockText.hijri : LockText.greg)[monthNumber - 1] }
-    var longMonth: String { (hijri ? LockText.hijriLong : LockText.gregLong)[monthNumber - 1] }
+    var month: String { (Lang.en ? (hijri ? LockText.hijriEn : LockText.gregEn) : hijri ? LockText.hijri : LockText.greg)[monthNumber - 1] }
+    var longMonth: String { Lang.en ? month : (hijri ? LockText.hijriLong : LockText.gregLong)[monthNumber - 1] }
     var weekday: Int { var c = Calendar(identifier: .gregorian); c.timeZone = tz; return c.component(.weekday, from: now) - 1 }
 
     /// رمضان القادم: تاريخه الميلادي وكم باقي عليه بالأشهر الهجرية
@@ -108,20 +110,20 @@ struct LockData {
         var h = Calendar(identifier: .islamicUmmAlQura); h.timeZone = tz
         var g = Calendar(identifier: .gregorian); g.timeZone = tz
         let shift = 86400 * Double(Fmt.hijriShift), today = h.startOfDay(for: now.addingTimeInterval(shift)), c = h.dateComponents([.year, .month, .day], from: today)
-        if c.month == 9 { let all = h.range(of: .day, in: .month, for: today)?.count ?? 30, left = all - (c.day ?? 1); return ("اليوم \(c.day ?? 1)", left == 0 ? "آخر يوم" : "باقي \(Fmt.days(left))") }
+        if c.month == 9 { let all = h.range(of: .day, in: .month, for: today)?.count ?? 30, left = all - (c.day ?? 1); return (tr("اليوم \(c.day ?? 1)"), left == 0 ? tr("آخر يوم") : tr("باقي \(Fmt.days(left))")) }
         guard let first = h.date(from: DateComponents(year: (c.year ?? 1448) + ((c.month ?? 1) > 9 ? 1 : 0), month: 9, day: 1)) else { return ("", "") }
         let x = g.dateComponents([.year, .month, .day], from: first.addingTimeInterval(43200 - shift)), d = h.dateComponents([.month, .day], from: today, to: first)
         let m = d.month ?? 0, n = d.day ?? 0
-        let months = m == 1 ? "شهر" : m == 2 ? "شهرين" : m <= 10 ? "\(m) أشهر" : "\(m) شهر"
-        return (String(format: "%d / %02d / %02d", x.year ?? 0, x.month ?? 0, x.day ?? 0), "بعد " + (m == 0 ? Fmt.days(n) : n == 0 ? months : "\(months) و \(n == 1 ? "يوم" : Fmt.days(n))"))
+        let months = Fmt.months(m)
+        return (String(format: "%d / %02d / %02d", x.year ?? 0, x.month ?? 0, x.day ?? 0), tr("بعد ") + (m == 0 ? Fmt.days(n) : n == 0 ? months : tr("\(months) و \(n == 1 ? tr("يوم") : Fmt.days(n))")))
     }
     /// ورد الوقت، بنفس تقسيم التطبيق
     var wird: (name: String, symbol: String) {
         switch prev.salah {
-        case .fajr: return ("أذكار الصباح", "sun.max.fill")
-        case .dhuhr: return ("أذكار الصلاة", "hands.and.sparkles.fill")
-        case .asr, .maghrib: return ("أذكار المساء", "sunset.fill")
-        default: return ("أذكار النوم", "bed.double.fill")
+        case .fajr: return (tr("أذكار الصباح"), "sun.max.fill")
+        case .dhuhr: return (tr("أذكار الصلاة"), "hands.and.sparkles.fill")
+        case .asr, .maghrib: return (tr("أذكار المساء"), "sunset.fill")
+        default: return (tr("أذكار النوم"), "bed.double.fill")
         }
     }
     /// القمر الليلة: كم منوّر من وجهه، وهل هو يكبر
@@ -140,6 +142,12 @@ enum LockText {
     static let gregLong = ["ينايـــــر", "فبرايــــر", "مــــــارس", "أبريـــــل", "مايـــــــو", "يونيـــــو", "يوليـــــو", "أغسطــس", "سبتمبــــر", "أكتوبــــر", "نوفمبــــر", "ديسمبــــر"]
     static let days = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"]
     static let daysLong = ["الأحـــــد", "الإثنيـــن", "الثلاثـــاء", "الأربعـــاء", "الخميـــس", "الجمعـــة", "السبـــــت"]
+
+    static let hijriEn = ["Muharram", "Safar", "Rabi I", "Rabi II", "Jumada I", "Jumada II", "Rajab", "Shaban", "Ramadan", "Shawwal", "Dhul Qadah", "Dhul Hijjah"]
+    static let gregEn = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    static let daysEn = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    /// اسم اليوم: «أحد» أو Sunday، والمختصر Sun
+    static func day(_ i: Int, short: Bool = false) -> String { Lang.en ? (short ? String(daysEn[i].prefix(3)) : daysEn[i]) : days[i] }
 
     /// بدون التشكيل: كم حرف فعلًا
     static func letters(_ t: String) -> Int { t.unicodeScalars.filter { !(0x64B...0x670 ~= $0.value || 0x6D6...0x6ED ~= $0.value) }.count }
@@ -163,17 +171,21 @@ struct LockView: View {
         GeometryReader { g in
             LockArt(face: face, d: d, round: round, k: round ? min(g.size.width, g.size.height) / 72 : min(g.size.width / 160, g.size.height / 72)).frame(width: g.size.width, height: g.size.height)
         }
-        .foregroundStyle(.white).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "en")).environment(\.colorScheme, .dark)
+        .foregroundStyle(.white).environment(\.layoutDirection, Lang.direction).environment(\.locale, Locale(identifier: "en")).environment(\.colorScheme, .dark)
     }
 }
 
 private struct LockArt: View {
-    enum W: String { case light = "NazmLock-Light", mid = "NazmLock-Regular", bold = "NazmLock-SemiBold" }
+    enum W: String {
+        case light = "NazmLock-Light", mid = "NazmLock-Regular", bold = "NazmLock-SemiBold"
+        /// خطنا عربي وأرقام بس، فالإنجليزي بخط النظام
+        func font(_ s: CGFloat) -> Font { Lang.en ? .system(size: s * 0.96, weight: self == .light ? .regular : self == .mid ? .medium : .semibold) : .custom(rawValue, fixedSize: s) }
+    }
     let face: LockFace, d: LockData, round: Bool, k: CGFloat
 
     // MARK: قطع مشتركة
     private func row(_ t: Text, _ s: CGFloat, _ w: W, _ h: CGFloat) -> some View {
-        t.font(.custom(w.rawValue, fixedSize: s * k)).lineLimit(1).minimumScaleFactor(0.65).fixedSize(horizontal: false, vertical: true).frame(height: h * k)
+        t.font(w.font(s * k)).lineLimit(1).minimumScaleFactor(0.65).fixedSize(horizontal: false, vertical: true).frame(height: h * k)
     }
     private func t(_ s: String, _ size: CGFloat = 15.4, _ w: W = .light, h: CGFloat = 19.5) -> some View { row(Text(verbatim: s).monospacedDigit(), size, w, h) }
     /// التاريخ أرقام بس، فاتجاهه من اليسار
@@ -182,7 +194,11 @@ private struct LockArt: View {
     private func clock(_ s: LockSlot, _ size: CGFloat = 15.4, _ w: W = .mid, h: CGFloat = 19.5) -> some View {
         row(d.still ? Text(verbatim: Fmt.span(abs(s.time.timeIntervalSince(d.now)))).monospacedDigit() : Text(s.time, style: .timer).monospacedDigit(), size, w, h)
     }
-    private func long(_ s: String, _ size: CGFloat) -> some View { Text(verbatim: s).font(.custom("Amiri-Bold", fixedSize: size * k)).lineLimit(1).minimumScaleFactor(0.4) }
+    private func long(_ s: String, _ size: CGFloat) -> some View { Text(verbatim: s).font(Lang.en ? .system(size: size * k * 0.8, weight: .semibold) : .custom("Amiri-Bold", fixedSize: size * k)).lineLimit(1).minimumScaleFactor(0.4) }
+    /// الكلمة المخطوطة بالعربي، وبالإنجليزي بخط مزخرف من النظام يملأ نفس المكان
+    @ViewBuilder private func inked(_ s: String, _ art: Thuluth) -> some View {
+        if Lang.en { Text(verbatim: s).font(.system(size: 34 * k, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.3) } else { art }
+    }
     private func faded(_ n: Int, _ size: CGFloat) -> some View {
         Text(verbatim: "\(n)").font(.system(size: size * k, weight: .semibold, design: .rounded)).foregroundStyle(LinearGradient(colors: [.white.opacity(0.62), .white.opacity(0.26)], startPoint: .top, endPoint: .bottom)).fixedSize()
     }
@@ -226,11 +242,11 @@ private struct LockArt: View {
         switch face {
         case .prev: trio(d.prev)
         case .date: VStack(spacing: 0) { date("\(d.dayNumber)-\(d.monthNumber)"); date(String(d.year)) }
-        case .day: VStack(spacing: 0) { long(LockText.days[d.weekday], 14.5).frame(height: 18 * k); faded(d.dayNumber, 21).frame(height: 22 * k); t(d.month, 12.5, h: 17).frame(width: 52 * k) }
+        case .day: VStack(spacing: 0) { long(LockText.day(d.weekday, short: true), 14.5).frame(height: 18 * k); faded(d.dayNumber, 21).frame(height: 22 * k); t(d.month, 12.5, h: 17).frame(width: 52 * k) }
         case .number: ZStack { faded(d.dayNumber, 38); long(d.longMonth, 15.5).frame(width: 60 * k).offset(y: k) }
         case .icon: VStack(spacing: 2 * k) { Image(systemName: d.next.symbol).font(.system(size: 17 * k)).frame(height: 20 * k); t(d.time(d.next), 14.5, .mid, h: 17) }
         case .short: VStack(spacing: 0) { t(d.next.short, 16.2); t(d.time(d.next), 16.2, .mid) }
-        case .today: Thuluth.day(d.weekday).frame(width: 60 * k, height: 21 * k)
+        case .today: inked(LockText.day(d.weekday, short: true), Thuluth.day(d.weekday)).frame(width: 60 * k, height: 21 * k)
         case .moon: VStack(spacing: 3 * k) { MoonFace(moon: d.moon).frame(width: 30 * k, height: 30 * k); t("\(d.dayNumber)", 14.5, .bold, h: 17) }
         case .athkar: Image(systemName: d.wird.symbol).font(.system(size: 25 * k))
         default: trio(d.next)
@@ -251,7 +267,7 @@ private struct LockArt: View {
             HStack(spacing: 10 * k) { Text(verbatim: "\(d.dayNumber)").font(.system(size: 39 * k, weight: .semibold)).fixedSize(); VStack(spacing: 0) { t(d.month, 15.4, h: 19); t(String(d.year), 15.4, .bold, h: 19).opacity(0.8) } }.padding(.horizontal, 8 * k)
         case .day:
             VStack(spacing: 0) {
-                long(LockText.daysLong[d.weekday], 24).frame(height: 30 * k).offset(y: -k)
+                long(Lang.en ? LockText.day(d.weekday) : LockText.daysLong[d.weekday], 24).frame(height: 30 * k).offset(y: -k)
                 HStack(spacing: 6 * k) { faded(d.dayNumber, 34); VStack(spacing: 0) { t(d.month, 14, h: 16); t(String(d.year), 14, .bold, h: 16).opacity(0.8) } }.frame(height: 34 * k)
             }
         case .number: ZStack { faded(d.dayNumber, 54); long(d.longMonth, 30).offset(y: 2 * k) }.padding(.horizontal, 8 * k)
@@ -277,14 +293,14 @@ private struct LockArt: View {
             }
             .padding(.horizontal, 7 * k)
         case .short: VStack(spacing: 0) { t("\(d.next.name) \(d.full(d.next))", 18.3, h: 23); clock(d.next, 15.2, .light, h: 20).opacity(0.85) }.multilineTextAlignment(.center)
-        case .today: Thuluth.day(d.weekday).frame(width: 140 * k, height: 42 * k)
+        case .today: inked(LockText.day(d.weekday), Thuluth.day(d.weekday)).frame(width: 140 * k, height: 42 * k)
         case .moon:
             HStack(spacing: 20 * k) {
                 MoonFace(moon: d.moon).frame(width: 31 * k, height: 31 * k)
-                VStack(spacing: 0) { t("\(d.dayNumber)", 21, .bold, h: 26); Thuluth.month(d.monthNumber - 1).frame(width: 86 * k, height: 30 * k) }
+                VStack(spacing: 0) { t("\(d.dayNumber)", 21, .bold, h: 26); inked(d.month, Thuluth.month(d.monthNumber - 1)).frame(width: 86 * k, height: 30 * k) }
             }
             .padding(.horizontal, 10 * k)
-        case .ramadan: let r = d.ramadan; VStack(spacing: 0) { t("رمضان", 15.6, .bold); if r.date.contains("/") { date(r.date) } else { t(r.date) }; t(r.left) }
+        case .ramadan: let r = d.ramadan; VStack(spacing: 0) { t(tr("رمضان"), 15.6, .bold); if r.date.contains("/") { date(r.date) } else { t(r.date) }; t(r.left) }
         case .athkar: HStack(spacing: 10 * k) { Image(systemName: d.wird.symbol).font(.system(size: 25 * k)); t(d.wird.name, 16.6, .bold, h: 24) }
         case .dhikr:
             Text(verbatim: LockText.halves(d.dhikr.t)).font(.system(size: (LockText.letters(d.dhikr.t) < 34 ? 15.5 : 13.5) * k)).lineSpacing(2 * k).lineLimit(3).minimumScaleFactor(0.6).multilineTextAlignment(.center).padding(.horizontal, 5 * k)
@@ -310,6 +326,6 @@ struct MoonFace: View {
             for i in 0...n { let a = (0.5 - CGFloat(i) / CGFloat(n)) * .pi; p.addLine(to: CGPoint(x: m.x - side * bulge * r * cos(a), y: m.y + r * sin(a))) }
             p.closeSubpath(); c.fill(p, with: .color(.white))
         }
-        .environment(\.layoutDirection, .leftToRight).accessibilityLabel("القمر منوّر \(Int((moon.lit * 100).rounded())) بالمية")
+        .environment(\.layoutDirection, .leftToRight).accessibilityLabel(tr("القمر منوّر \(Int((moon.lit * 100).rounded())) بالمية"))
     }
 }

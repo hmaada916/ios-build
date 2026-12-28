@@ -47,11 +47,11 @@ struct RootView: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         TabView(selection: $model.tab) {
-            TodayView().tabItem { Label("اليوم", systemImage: "sun.horizon.fill") }.tag(0)
-            AthkarView().tabItem { Label("الأذكار", systemImage: "hands.and.sparkles.fill") }.tag(1)
-            TasbihView().tabItem { Label("السبحة", systemImage: "circle.hexagongrid.fill") }.tag(2)
-            QuranView().tabItem { Label("المصحف", systemImage: "book.fill") }.tag(3)
-            PrayerView().tabItem { Label("الصلاة", systemImage: "location.north.fill") }.tag(4)
+            TodayView().tabItem { Label(tr("اليوم"), systemImage: "sun.horizon.fill") }.tag(0)
+            AthkarView().tabItem { Label(tr("الأذكار"), systemImage: "hands.and.sparkles.fill") }.tag(1)
+            TasbihView().tabItem { Label(tr("السبحة"), systemImage: "circle.hexagongrid.fill") }.tag(2)
+            QuranView().tabItem { Label(tr("المصحف"), systemImage: "book.fill") }.tag(3)
+            PrayerView().tabItem { Label(tr("الصلاة"), systemImage: "location.north.fill") }.tag(4)
         }
         .fullScreenCover(item: $model.openCategory) { c in
             NavigationStack { ReaderView(category: c, modal: true) }

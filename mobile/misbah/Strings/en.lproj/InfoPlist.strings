@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "Nazm";
+"NSLocationWhenInUseUsageDescription" = "We use your location to work out prayer times and the qibla. It stays on your device.";
+"NSMicrophoneUsageDescription" = "So we can hear you recite, say tasbih or search by voice, and record your adhkar. Recordings stay on your device.";
+"NSSpeechRecognitionUsageDescription" = "To count your tasbih and search for what you say.";
+"نسخة نَظْم" = "Nazm backup";

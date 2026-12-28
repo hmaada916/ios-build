@@ -5,49 +5,49 @@ enum Feature: String, CaseIterable, Identifiable, Codable {
     case plan, hifz, test, find, khatma, names, duas, prophet, ruqyah, own, loved, sunan, friday, ramadan, umrah, hajj, adab, calendar, record, cards, voice, times, booklet, lock, icons, family, qiyam, zakat, hadith, sync, watch
     var id: String { rawValue }
     static let start: [Feature] = [.plan, .khatma, .family, .names, .duas, .hadith, .calendar, .cards]
-    static let sections: [(String, [Feature])] = [
-        ("حفظك وتلاوتك", [.plan, .hifz, .test, .find]),
-        ("كل يوم", [.khatma, .family, .hadith, .names, .own, .loved, .sunan, .record]),
-        ("أدعية ورقية", [.duas, .prophet, .ruqyah, .adab]),
-        ("مواسم", [.ramadan, .qiyam, .zakat, .friday, .umrah, .hajj, .calendar]),
-        ("أدواتك", [.cards, .watch, .lock, .sync, .voice, .times, .booklet, .icons]),
-    ]
+    static var sections: [(String, [Feature])] { [
+        (tr("حفظك وتلاوتك"), [.plan, .hifz, .test, .find]),
+        (tr("كل يوم"), [.khatma, .family, .hadith, .names, .own, .loved, .sunan, .record]),
+        (tr("أدعية ورقية"), [.duas, .prophet, .ruqyah, .adab]),
+        (tr("مواسم"), [.ramadan, .qiyam, .zakat, .friday, .umrah, .hajj, .calendar]),
+        (tr("أدواتك"), [.cards, .watch, .lock, .sync, .voice, .times, .booklet, .icons]),
+    ] }
     private var info: (String, String, Stone) {
         switch self {
-        case .plan: return ("رفيق الحفظ", "target", .turquoise)
-        case .family: return ("ختمة العائلة", "person.3.fill", .amber)
-        case .qiyam: return ("قيام الليل", "moon.zzz.fill", .moon)
-        case .zakat: return ("الزكاة", "scalemass.fill", .amber)
-        case .hadith: return ("الأحاديث", "quote.opening", .agate)
-        case .sync: return ("المزامنة", "arrow.triangle.2.circlepath.icloud.fill", .turquoise)
-        case .watch: return ("ساعة آبل", "applewatch", .moon)
-        case .hifz: return ("أخطائي ومراجعتي", "checklist", .turquoise)
-        case .test: return ("اختبرني", "questionmark", .amber)
-        case .find: return ("وش هالآية؟", "waveform", .lapis)
-        case .khatma: return ("الختمة", "book.closed.fill", .turquoise)
-        case .names: return ("أسماء الله", "sparkles", .amber)
-        case .duas: return ("أدعية القرآن", "text.book.closed.fill", .lapis)
-        case .prophet: return ("أدعية نبوية", "hands.and.sparkles.fill", .agate)
-        case .ruqyah: return ("الرقية", "shield.fill", .moon)
-        case .own: return ("أذكاري", "square.and.pencil", .amber)
-        case .loved: return ("أحبابي", "heart.fill", .agate)
-        case .sunan: return ("السنن", "sun.max.fill", .amber)
-        case .friday: return ("الجمعة", "star.fill", .turquoise)
-        case .ramadan: return ("رمضان", "moon.stars.fill", .lapis)
-        case .umrah: return ("العمرة", "arrow.triangle.2.circlepath", .moon)
-        case .hajj: return ("الحج", "mountain.2.fill", .agate)
-        case .adab: return ("آداب الدعاء", "leaf.fill", .turquoise)
-        case .calendar: return ("التقويم", "calendar", .lapis)
-        case .record: return ("سجلّي", "circle.grid.3x3.fill", .turquoise)
-        case .cards: return ("البطاقات", "photo.fill", .moon)
-        case .voice: return ("سبحة بصوتك", "mic.fill", .amber)
-        case .times: return ("إمساكية الشهر", "tablecells.fill", .turquoise)
-        case .booklet: return ("كتيّب PDF", "doc.richtext.fill", .agate)
-        case .lock: return ("شاشة القفل", "lock.iphone", .lapis)
-        case .icons: return ("أيقونة التطبيق", "app.fill", .lapis)
+        case .plan: return (tr("رفيق الحفظ"), "target", .turquoise)
+        case .family: return (tr("ختمة العائلة"), "person.3.fill", .amber)
+        case .qiyam: return (tr("قيام الليل"), "moon.zzz.fill", .moon)
+        case .zakat: return (tr("الزكاة"), "scalemass.fill", .amber)
+        case .hadith: return (tr("الأحاديث"), "quote.opening", .agate)
+        case .sync: return (tr("المزامنة"), "arrow.triangle.2.circlepath.icloud.fill", .turquoise)
+        case .watch: return (tr("ساعة آبل"), "applewatch", .moon)
+        case .hifz: return (tr("أخطائي ومراجعتي"), "checklist", .turquoise)
+        case .test: return (tr("اختبرني"), "questionmark", .amber)
+        case .find: return (tr("وش هالآية؟"), "waveform", .lapis)
+        case .khatma: return (tr("الختمة"), "book.closed.fill", .turquoise)
+        case .names: return (tr("أسماء الله"), "sparkles", .amber)
+        case .duas: return (tr("أدعية القرآن"), "text.book.closed.fill", .lapis)
+        case .prophet: return (tr("أدعية نبوية"), "hands.and.sparkles.fill", .agate)
+        case .ruqyah: return (tr("الرقية"), "shield.fill", .moon)
+        case .own: return (tr("أذكاري"), "square.and.pencil", .amber)
+        case .loved: return (tr("أحبابي"), "heart.fill", .agate)
+        case .sunan: return (tr("السنن"), "sun.max.fill", .amber)
+        case .friday: return (tr("الجمعة"), "star.fill", .turquoise)
+        case .ramadan: return (tr("رمضان"), "moon.stars.fill", .lapis)
+        case .umrah: return (tr("العمرة"), "arrow.triangle.2.circlepath", .moon)
+        case .hajj: return (tr("الحج"), "mountain.2.fill", .agate)
+        case .adab: return (tr("آداب الدعاء"), "leaf.fill", .turquoise)
+        case .calendar: return (tr("التقويم"), "calendar", .lapis)
+        case .record: return (tr("سجلّي"), "circle.grid.3x3.fill", .turquoise)
+        case .cards: return (tr("البطاقات"), "photo.fill", .moon)
+        case .voice: return (tr("سبحة بصوتك"), "mic.fill", .amber)
+        case .times: return (tr("إمساكية الشهر"), "tablecells.fill", .turquoise)
+        case .booklet: return (tr("كتيّب PDF"), "doc.richtext.fill", .agate)
+        case .lock: return (tr("شاشة القفل"), "lock.iphone", .lapis)
+        case .icons: return (tr("أيقونة التطبيق"), "app.fill", .lapis)
         }
     }
-    var name: String { tr(data: info.0) }
+    var name: String { info.0 }
     var symbol: String { info.1 }
     var stone: Stone { info.2 }
     var premium: Bool { [.hifz, .voice, .times, .booklet].contains(self) }
@@ -76,8 +76,8 @@ struct FeatureGem: View {
         }
         .buttonStyle(Press())
         .contextMenu {
-            if let i = model.prefs.home.firstIndex(of: feature) { Button { model.prefs.home.remove(at: i) } label: { Label("شيلها من الرئيسية", systemImage: "pin.slash") } }
-            else { Button { model.prefs.home.append(feature) } label: { Label("ثبّتها بالرئيسية", systemImage: "pin") } }
+            if let i = model.prefs.home.firstIndex(of: feature) { Button { model.prefs.home.remove(at: i) } label: { Label(tr("شيلها من الرئيسية"), systemImage: "pin.slash") } }
+            else { Button { model.prefs.home.append(feature) } label: { Label(tr("ثبّتها بالرئيسية"), systemImage: "pin") } }
         }
         .accessibilityLabel(feature.name).accessibilityIdentifier("feature-\(feature.rawValue)")
     }
@@ -91,16 +91,16 @@ struct FeatureHub: View {
                 NafisCard()
                 ForEach(Feature.sections, id: \.0) { t, l in
                     VStack(alignment: .leading, spacing: 16) {
-                        SectionTitle(text: tr(data: t))
+                        SectionTitle(text: t)
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 20) { ForEach(l) { FeatureGem(feature: $0) } }
                     }
                 }
-                Text("اضغط مطوّلًا على أي حجر عشان تثبّته بالرئيسية أو تشيله.").font(.footnote).foregroundStyle(.secondary)
+                Text(tr("اضغط مطوّلًا على أي حجر عشان تثبّته بالرئيسية أو تشيله.")).font(.footnote).foregroundStyle(.secondary)
             }
             .padding(20)
         }
         .background(Backdrop(stone: model.stone, center: .top))
-        .navigationTitle("خزانة الأحجار")
+        .navigationTitle(tr("خزانة الأحجار"))
     }
 }
 
@@ -113,14 +113,14 @@ struct NafisCard: View {
                 HStack(spacing: -9) { ForEach(Stone.allCases) { GemIcon(stone: $0, lit: true, size: 40).frame(width: 30, height: 34) } }
                 VStack(alignment: .leading, spacing: 1) {
                     NameMark(pro: true, size: 24, tint: model.stone.tint)
-                    Text(nafis.active ? "كل الميزات مفتوحة" : "ميزات حصرية فوق المجاني").font(.subheadline).foregroundStyle(.secondary)
+                    Text(nafis.active ? tr("كل الميزات مفتوحة") : tr("ميزات حصرية فوق المجاني")).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 18).padding(.vertical, 12)
             .background(LinearGradient(colors: [model.stone.tint.opacity(0.18), .white.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
-        .buttonStyle(Press()).accessibilityLabel("باقة نَظْم برو")
+        .buttonStyle(Press()).accessibilityLabel(tr("باقة نَظْم برو"))
     }
 }
 
@@ -133,7 +133,7 @@ struct FeatureScreen: View {
         NavigationStack {
             content
                 .navigationTitle(feature.name).navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("إغلاق") } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(tr("إغلاق")) } }
         }
         .modifier(SheetLook(dark: true, tint: feature.stone.tint))
         .onAppear { if !model.has("f-" + feature.rawValue) { model.toggle("f-" + feature.rawValue) } }
@@ -150,7 +150,7 @@ struct FeatureScreen: View {
         case .hadith: HadithView()
         case .sync: SyncView()
         case .watch: WatchGuide()
-        case .hifz: Locked(text: "كل كلمة تغلط فيها تنحفظ لك لين تتقنها") { HifzView() }
+        case .hifz: Locked(text: tr("كل كلمة تغلط فيها تنحفظ لك لين تتقنها")) { HifzView() }
         case .test: TestView()
         case .find: FindView()
         case .khatma: KhatmaView()
@@ -169,9 +169,9 @@ struct FeatureScreen: View {
         case .calendar: CalendarView()
         case .record: RecordView()
         case .cards: CardMaker(content: .verse(Daily.shared.ayah(model.now)), inside: true)
-        case .voice: Locked(text: "سبّح بلسانك والخرز ينزل لحاله") { TasbihCore(inside: true) }
-        case .times: Locked(text: "مواقيت الشهر كامل بملف PDF") { TimesView() }
-        case .booklet: Locked(text: "أورادك بكتيّب جاهز للطباعة") { BookletView() }
+        case .voice: Locked(text: tr("سبّح بلسانك والخرز ينزل لحاله")) { TasbihCore(inside: true) }
+        case .times: Locked(text: tr("مواقيت الشهر كامل بملف PDF")) { TimesView() }
+        case .booklet: Locked(text: tr("أورادك بكتيّب جاهز للطباعة")) { BookletView() }
         case .lock: LockGuide()
         case .icons: IconsView()
         }

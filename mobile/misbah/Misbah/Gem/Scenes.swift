@@ -129,21 +129,22 @@ final class DayScene: GemScene {
     private var stepX: CGFloat { width * 0.40 }
     func drag(_ dx: CGFloat) {
         if dragStart == nil { dragStart = sel.x }
-        var v = dragStart! + dx / stepX
+        var v = dragStart! + dx * CGFloat(Lang.flow) / stepX
         if v < 0 { v *= 0.35 }; if v > 4 { v = 4 + (v - 4) * 0.35 }
         sel.x = v; sel.target = v; sel.v = 0
         report(Int(max(0, min(4, v.rounded())))); wake()
     }
     func release(_ predicted: CGFloat) {
         // سحبة واضحة توقف على أقرب صلاة، والنفضة السريعة القصيرة تنقلك وحدة بس
-        let start = dragStart ?? sel.x, moved = sel.x - start, flick = predicted / stepX
+        let start = dragStart ?? sel.x, moved = sel.x - start, flick = predicted * CGFloat(Lang.flow) / stepX
         var v = sel.x.rounded()
         if abs(moved) < 0.5, abs(flick) > 0.5 { v = start.rounded() + (flick > 0 ? 1 : -1) }
         v = max(0, min(4, v))
         dragStart = nil; report(Int(v)); sel.target = v; wake()
     }
-    /// ضغطة: يمين = السابقة، يسار = اللي بعدها
-    func tap(_ x: CGFloat) {
+    /// ضغطة: يمين = السابقة، يسار = اللي بعدها. وبالإنجليزي العكس
+    func tap(_ p: CGFloat) {
+        let x = Lang.en ? width - p : p
         let i = x > width * 0.68 ? selected - 1 : (x < width * 0.32 ? selected + 1 : selected)
         let v = max(0, min(4, i)); report(v); sel.target = CGFloat(v); wake()
     }
@@ -156,7 +157,7 @@ final class DayScene: GemScene {
         return m || !calm
     }
     private func place(_ rel: CGFloat, _ s: CGSize) -> CGPoint {
-        CGPoint(x: s.width / 2 - rel * stepX, y: s.height * 0.5 + 8 - pow(abs(rel), 1.7) * 34)
+        CGPoint(x: s.width / 2 - rel * stepX * CGFloat(Lang.flow), y: s.height * 0.5 + 8 - pow(abs(rel), 1.7) * 34)
     }
     private func radius(_ rel: CGFloat, _ s: CGSize) -> CGFloat {
         let k = min(abs(rel), 1.4), b = min(74, s.width * 0.19); let e = k < 1 ? k * k * (3 - 2 * k) : 1

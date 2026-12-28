@@ -14,8 +14,8 @@ struct HijriMonth {
         let y = h.component(.year, from: base), mo = h.component(.month, from: base), cur = h.component(.day, from: noon)
         todayNumber = cur
         let count = h.range(of: .day, in: .month, for: base)!.count
-        let events: [Int: [(Int, String)]] = [1: [(1, "رأس السنة الهجرية"), (10, "عاشوراء")], 9: [(1, "رمضان")], 10: [(1, "عيد الفطر")], 12: [(9, "يوم عرفة"), (10, "عيد الأضحى")]]
-        let f = DateFormatter(); f.calendar = h; f.timeZone = tz; f.locale = Locale(identifier: "ar_SA@numbers=latn;calendar=islamic-umalqura"); f.dateFormat = "MMMM"
+        let events: [Int: [(Int, String)]] = [1: [(1, tr("رأس السنة الهجرية")), (10, tr("عاشوراء"))], 9: [(1, tr("رمضان"))], 10: [(1, tr("عيد الفطر"))], 12: [(9, tr("يوم عرفة")), (10, tr("عيد الأضحى"))]]
+        let f = DateFormatter(); f.calendar = h; f.timeZone = tz; f.locale = Locale(identifier: Lang.en ? "en_US@numbers=latn;calendar=islamic-umalqura" : "ar_SA@numbers=latn;calendar=islamic-umalqura"); f.dateFormat = "MMMM"
         short = f.string(from: base); name = "\(short) \(y)"
         let real = { (d: Int) in base.addingTimeInterval(86400 * (Double(d - 1) - moon)) }
         let e = DateFormatter(); e.calendar = g; e.timeZone = tz; e.locale = Fmt.locale; e.dateFormat = "MMMM"
@@ -25,7 +25,7 @@ struct HijriMonth {
             let ev = events[mo]?.first { $0.0 == d }
             // أيام التشريق ما تنصام، فالثالث عشر من ذي الحجة مو من البيض
             let white = (13...15).contains(d) && mo != 9 && !(mo == 12 && d == 13)
-            return Day(n: d, greg: g.component(.day, from: real(d)), today: shift == 0 && d == cur, mark: ev != nil ? .agate : (white ? .moon : nil), note: ev?.1 ?? (white ? "الأيام البيض" : nil))
+            return Day(n: d, greg: g.component(.day, from: real(d)), today: shift == 0 && d == cur, mark: ev != nil ? .agate : (white ? .moon : nil), note: ev?.1 ?? (white ? tr("الأيام البيض") : nil))
         }
     }
 }

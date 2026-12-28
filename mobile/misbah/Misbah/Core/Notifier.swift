@@ -36,17 +36,17 @@ enum Notifier {
     static func number(_ d: Date, _ s: Salah, _ tz: TimeZone) -> Int { Int(((d.timeIntervalSince1970 + Double(tz.secondsFromGMT(for: d))) / 86400).rounded(.down)) * 5 + s.rawValue }
 
     static func item(_ k: AdhanTexts.Kind, _ s: Salah, adhan: Date, _ p: Prefs, shift: Int = 0) -> Item {
-        let tz = p.place.timeZone, jumua = s == .dhuhr && friday(adhan, tz), name = jumua ? "الجمعة" : s.name, n = number(adhan, s, tz) + shift
+        let tz = p.place.timeZone, jumua = s == .dhuhr && friday(adhan, tz), name = jumua ? tr("الجمعة") : s.name, n = number(adhan, s, tz) + shift
         var g = Calendar(identifier: .gregorian); g.timeZone = tz
         let c = g.dateComponents([.year, .month, .day], from: adhan), day = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
         let title: String, first: String, at: Date
         switch k {
-        case .at: title = "أذان \(name)"; first = "يحين الآن موعد أذان \(name) حسب توقيت \(p.place.name)"; at = adhan
-        case .pre: title = "أذان \(name) بعد قليل"; first = "أذان \(name) بعد \(minutes(p.remindBefore))"; at = adhan.addingTimeInterval(-60 * Double(p.remindBefore))
+        case .at: title = tr("أذان \(name)"); first = tr("يحين الآن موعد أذان \(name) حسب توقيت \(p.place.title)"); at = adhan
+        case .pre: title = tr("أذان \(name) بعد قليل"); first = tr("أذان \(name) بعد \(minutes(p.remindBefore))"); at = adhan.addingTimeInterval(-60 * Double(p.remindBefore))
         case .iqama:
             let gap = p.iqama[s.rawValue], lead = min(p.iqamaBefore, max(0, gap - 1))
-            title = lead == 0 ? "إقامة \(name)" : "الإقامة بعد قليل"
-            first = lead == 0 ? "يحين الآن موعد إقامة صلاة \(name)" : "الإقامة لصلاة \(name) بعد \(minutes(lead))"; at = adhan.addingTimeInterval(60 * Double(gap - lead))
+            title = lead == 0 ? tr("إقامة \(name)") : tr("الإقامة بعد قليل")
+            first = lead == 0 ? tr("يحين الآن موعد إقامة صلاة \(name)") : tr("الإقامة لصلاة \(name) بعد \(minutes(lead))"); at = adhan.addingTimeInterval(60 * Double(gap - lead))
         }
         let line = p.notifyDua ? AdhanTexts.shared.line(k, s, n) : nil
         return Item(id: "\(k.rawValue)-\(day)-\(s.rawValue)", kind: k, salah: s, at: at, title: title, body: line.map { "\(first)\n\n\($0.full)" } ?? first, day: day)
@@ -105,10 +105,10 @@ enum Notifier {
             c.add(UNNotificationRequest(identifier: id, content: n, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: true))); used += 1
         }
         func at(_ m: Int) -> DateComponents { DateComponents(hour: m / 60, minute: m % 60) }
-        daily(p.notifyMorning, "morning", "أذكار الصباح", "ابدأ يومك بذكر الله.", at(p.morningAt))
-        daily(p.notifyEvening, "evening", "أذكار المساء", "حان وقت أذكار المساء.", at(p.eveningAt))
-        daily(p.notifySleep, "sleep", "أذكار النوم", "قبل ما تنام، اختم يومك بالذكر.", at(p.sleepAt))
-        daily(p.notifyKahf, "kahf", "سورة الكهف", "اليوم الجمعة، لا تنسَ سورة الكهف والصلاة على النبي ﷺ.", DateComponents(hour: 9, minute: 0, weekday: 6))
+        daily(p.notifyMorning, "morning", tr("أذكار الصباح"), tr("ابدأ يومك بذكر الله."), at(p.morningAt))
+        daily(p.notifyEvening, "evening", tr("أذكار المساء"), tr("حان وقت أذكار المساء."), at(p.eveningAt))
+        daily(p.notifySleep, "sleep", tr("أذكار النوم"), tr("قبل ما تنام، اختم يومك بالذكر."), at(p.sleepAt))
+        daily(p.notifyKahf, "kahf", tr("سورة الكهف"), tr("اليوم الجمعة، لا تنسَ سورة الكهف والصلاة على النبي ﷺ."), DateComponents(hour: 9, minute: 0, weekday: 6))
         // تذكير القرآن: خمس أيام قدّام، بنص يومها هي
         if p.notifyQuran {
             for (k, q) in Hifz.shared.reminders(p.place.timeZone).enumerated() {
@@ -144,7 +144,7 @@ enum Notifier {
         let all = upcoming(p), take = Array(all.prefix(limit - used))
         for (k, i) in take.enumerated() {
             let n = content(i)
-            if k == take.count - 1 { n.body += "\n\nافتح نَظْم عشان تكمّل التنبيهات." }   // آخر تنبيه مجدول: بعده ما يجي شي إلا إذا انفتح التطبيق
+            if k == take.count - 1 { n.body += tr("\n\nافتح نَظْم عشان تكمّل التنبيهات.") }   // آخر تنبيه مجدول: بعده ما يجي شي إلا إذا انفتح التطبيق
             var g = Calendar(identifier: .gregorian); g.timeZone = p.place.timeZone
             var comps = g.dateComponents([.year, .month, .day, .hour, .minute], from: i.at); comps.timeZone = p.place.timeZone
             c.add(UNNotificationRequest(identifier: i.id, content: n, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
@@ -164,8 +164,8 @@ final class NotifyDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotifyDelegate()
     func start() {
         let c = UNUserNotificationCenter.current(); c.delegate = self
-        let done = UNNotificationAction(identifier: "done", title: "صلّيت", options: [], icon: UNNotificationActionIcon(systemImageName: "checkmark.circle"))
-        let dhikr = UNNotificationAction(identifier: "dhikr", title: "أذكار الأذان", options: .foreground, icon: UNNotificationActionIcon(systemImageName: "hands.and.sparkles"))
+        let done = UNNotificationAction(identifier: "done", title: tr("صلّيت"), options: [], icon: UNNotificationActionIcon(systemImageName: "checkmark.circle"))
+        let dhikr = UNNotificationAction(identifier: "dhikr", title: tr("أذكار الأذان"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "hands.and.sparkles"))
         c.setNotificationCategories([
             UNNotificationCategory(identifier: "at", actions: [dhikr, done], intentIdentifiers: []),
             UNNotificationCategory(identifier: "iqama", actions: [done], intentIdentifiers: []),

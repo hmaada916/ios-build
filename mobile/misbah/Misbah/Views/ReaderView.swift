@@ -33,23 +33,23 @@ struct ReaderView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
-            if modal { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("إغلاق") } }
+            if modal { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(tr("إغلاق")) } }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button { model.toggleFavorite(category.id) } label: { Label(model.isFavorite(category.id) ? "إزالة من المفضلة" : "إضافة للمفضلة", systemImage: model.isFavorite(category.id) ? "heart.slash" : "heart") }
-                    Button { UIPasteboard.general.string = Library.shared.copyText(item) } label: { Label("نسخ الذكر", systemImage: "doc.on.doc") }
-                    Button { share = Library.shared.copyText(item) } label: { Label("مشاركة", systemImage: "square.and.arrow.up") }
-                    Button { card = .text(cardText, item.q == nil ? (item.s ?? category.n) : (item.q?.first.flatMap { Library.shared.quranPart($0)?.title } ?? ""), item.t == nil) } label: { Label("بطاقة صورة", systemImage: "photo") }
-                    if let a = ayah { Button { mushaf = MushafStart(page: Mushaf.shared.page(ofAyah: a), ayah: a) } label: { Label("افتح في المصحف", systemImage: "book") } }
-                    Section("صوتك") {
-                        Button { if nafis.active { voice.record(clip) } else { pay = true } } label: { Label(voice.recording ? "أوقف التسجيل" : (voice.has(clip) ? "سجّل من جديد" : "سجّل الذكر بصوتك"), systemImage: voice.recording ? "stop.circle" : "mic") }
-                        if voice.has(clip) && !voice.recording { Button(role: .destructive) { voice.delete(clip) } label: { Label("احذف التسجيل", systemImage: "trash") } }
+                    Button { model.toggleFavorite(category.id) } label: { Label(model.isFavorite(category.id) ? tr("إزالة من المفضلة") : tr("إضافة للمفضلة"), systemImage: model.isFavorite(category.id) ? "heart.slash" : "heart") }
+                    Button { UIPasteboard.general.string = Library.shared.copyText(item) } label: { Label(tr("نسخ الذكر"), systemImage: "doc.on.doc") }
+                    Button { share = Library.shared.copyText(item) } label: { Label(tr("مشاركة"), systemImage: "square.and.arrow.up") }
+                    Button { card = .text(cardText, item.q == nil ? (item.s ?? category.n) : (item.q?.first.flatMap { Library.shared.quranPart($0)?.title } ?? ""), item.t == nil) } label: { Label(tr("بطاقة صورة"), systemImage: "photo") }
+                    if let a = ayah { Button { mushaf = MushafStart(page: Mushaf.shared.page(ofAyah: a), ayah: a) } label: { Label(tr("افتح في المصحف"), systemImage: "book") } }
+                    Section(tr("صوتك")) {
+                        Button { if nafis.active { voice.record(clip) } else { pay = true } } label: { Label(voice.recording ? tr("أوقف التسجيل") : (voice.has(clip) ? tr("سجّل من جديد") : tr("سجّل الذكر بصوتك")), systemImage: voice.recording ? "stop.circle" : "mic") }
+                        if voice.has(clip) && !voice.recording { Button(role: .destructive) { voice.delete(clip) } label: { Label(tr("احذف التسجيل"), systemImage: "trash") } }
                     }
-                    Section("حجم الخط") {
-                        Button { model.prefs.fontSize = min(46, model.prefs.fontSize + 3) } label: { Label("أكبر", systemImage: "textformat.size.larger") }
-                        Button { model.prefs.fontSize = max(20, model.prefs.fontSize - 3) } label: { Label("أصغر", systemImage: "textformat.size.smaller") }
+                    Section(tr("حجم الخط")) {
+                        Button { model.prefs.fontSize = min(46, model.prefs.fontSize + 3) } label: { Label(tr("أكبر"), systemImage: "textformat.size.larger") }
+                        Button { model.prefs.fontSize = max(20, model.prefs.fontSize - 3) } label: { Label(tr("أصغر"), systemImage: "textformat.size.smaller") }
                     }
-                } label: { Image(systemName: "ellipsis") }.accessibilityLabel("خيارات")
+                } label: { Image(systemName: "ellipsis") }.accessibilityLabel(tr("خيارات"))
             }
         }
         .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) { ShareItem(text: share ?? "").presentationDetents([.medium, .large]) }
@@ -87,7 +87,7 @@ struct ReaderView: View {
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.04), .init(color: .black, location: 0.94), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { v in
                 guard abs(v.translation.width) > 70, abs(v.translation.width) > abs(v.translation.height) * 1.6 else { return }
-                go(v.translation.width > 0 ? 1 : -1)
+                go(v.translation.width * Lang.flow > 0 ? 1 : -1)
             })
             if voice.recording || voice.has(clip) || voice.note != nil { voiceBar }
             strand
@@ -95,9 +95,9 @@ struct ReaderView: View {
     }
     private var voiceBar: some View {
         HStack(spacing: 10) {
-            if voice.recording { Image(systemName: "waveform").foregroundStyle(.red).pulsing(); Text("نسجّل صوتك"); Button("تم") { voice.record(clip) }.fontWeight(.semibold) }
+            if voice.recording { Image(systemName: "waveform").foregroundStyle(.red).pulsing(); Text(tr("نسجّل صوتك")); Button(tr("تم")) { voice.record(clip) }.fontWeight(.semibold) }
             else if let n = voice.note { Text(n) }
-            else { Button { voice.play(clip) } label: { Label(voice.playing ? "أوقف" : "اسمع صوتك", systemImage: voice.playing ? "stop.fill" : "play.fill") } }
+            else { Button { voice.play(clip) } label: { Label(voice.playing ? tr("أوقف") : tr("اسمع صوتك"), systemImage: voice.playing ? "stop.fill" : "play.fill") } }
         }
         .font(.subheadline).padding(.vertical, 8)
     }
@@ -116,10 +116,10 @@ struct ReaderView: View {
                 }
             }
             .frame(height: 4)
-            Text("\(index + 1) من \(category.i.count)").font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
+            Text(tr("\(index + 1) من \(category.i.count)")).font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
         }
         .animation(.easeOut(duration: 0.3), value: index)
-        .accessibilityElement(children: .ignore).accessibilityLabel("الذكر \(index + 1) من \(category.i.count)")
+        .accessibilityElement(children: .ignore).accessibilityLabel(tr("الذكر \(index + 1) من \(category.i.count)"))
     }
 
     private var strand: some View {
@@ -127,7 +127,7 @@ struct ReaderView: View {
             GemView(scene: scene).frame(height: 190)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(count)").font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit().numberRoll(count).foregroundStyle(count >= item.c ? model.stone.tint : .white)
-                Text("من \(item.c)").font(.headline).foregroundStyle(.secondary)
+                Text(tr("من \(item.c)")).font(.headline).foregroundStyle(.secondary)
             }
             .padding(.top, 2)
         }
@@ -135,7 +135,7 @@ struct ReaderView: View {
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 6).onChanged { scene.drag($0.translation) }.onEnded { _ in scene.release() })
         .onTapGesture { scene.tap() }
-        .accessibilityElement().accessibilityLabel("العداد").accessibilityValue("\(count) من \(item.c)").accessibilityAddTraits(.isButton)
+        .accessibilityElement().accessibilityLabel(tr("العداد")).accessibilityValue(tr("\(count) من \(item.c)")).accessibilityAddTraits(.isButton)
         .accessibilityAction { scene.tap() }
     }
 
@@ -175,12 +175,12 @@ struct ReaderView: View {
         VStack(spacing: 14) {
             Spacer()
             GemView(scene: solo).frame(height: 400).padding(.vertical, -50)
-            Text("تقبّل الله").font(.mark(46)).foregroundStyle(model.stone.tint)
-            Text("ختمت \(category.n)").font(.title3.weight(.medium))
-            if AppModel.full(model.today), model.streak > 1 { Text("\(Fmt.days(model.streak)) متواصلة").font(.subheadline).foregroundStyle(.secondary) }
+            Text(tr("تقبّل الله")).font(.mark(46)).foregroundStyle(model.stone.tint)
+            Text(tr("ختمت \(category.n)")).font(.title3.weight(.medium))
+            if AppModel.full(model.today), model.streak > 1 { Text(tr("\(Fmt.days(model.streak)) متواصلة")).font(.subheadline).foregroundStyle(.secondary) }
             Spacer()
-            Button { dismiss() } label: { Text("تم").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().padding(.horizontal, 28)
-            Button("إعادة من البداية") { counts = [:]; index = 0; scene.set(count: 0, total: item.c); withAnimation { finished = false } }.font(.subheadline).padding(.vertical, 10)
+            Button { dismiss() } label: { Text(tr("تم")).font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().padding(.horizontal, 28)
+            Button(tr("إعادة من البداية")) { counts = [:]; index = 0; scene.set(count: 0, total: item.c); withAnimation { finished = false } }.font(.subheadline).padding(.vertical, 10)
         }
         .padding(.bottom, 12)
         .transition(.opacity)
@@ -195,22 +195,22 @@ struct DhikrText: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            if let n = item.note { Text(n).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+            if let n = item.note { Text(tr(data: n)).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             if let t = item.t {
-                Text(t).font(.dhikr(t.count < 60 ? size * 1.35 : size)).lineSpacing(size * 0.42).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(t).font(.dhikr(t.count < 60 ? size * 1.35 : size)).arabic().lineSpacing(size * 0.42).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(item.q ?? [], id: \.self) { r in
                 if let p = Library.shared.quranPart(r) {
                     VStack(spacing: 10) {
                         Text(p.title).font(.footnote.weight(.semibold)).foregroundStyle(.tint)
-                        if p.basmala { Text(Library.basmala).font(.mushaf(size * 0.9)).foregroundStyle(.secondary) }
-                        ayat(p).font(.mushaf(size * 1.02)).lineSpacing(size * 0.5).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        if p.basmala { Text(Library.basmala).font(.mushaf(size * 0.9)).arabic().foregroundStyle(.secondary) }
+                        ayat(p).font(.mushaf(size * 1.02)).arabic().lineSpacing(size * 0.5).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
             if let f = item.f, !f.isEmpty { Text(f).font(.subheadline).foregroundStyle(.secondary).lineSpacing(5).multilineTextAlignment(.center) }
             if item.s != nil || ref != nil {
-                Button { withAnimation(.easeOut(duration: 0.2)) { sources.toggle() } } label: { Label("التخريج", systemImage: sources ? "chevron.up" : "chevron.down").font(.footnote.weight(.medium)) }
+                Button { withAnimation(.easeOut(duration: 0.2)) { sources.toggle() } } label: { Label(tr("التخريج"), systemImage: sources ? "chevron.up" : "chevron.down").font(.footnote.weight(.medium)) }
                 if sources { Text(item.s ?? ref!.joined(separator: "\n")).font(.footnote).foregroundStyle(.secondary).lineSpacing(4).multilineTextAlignment(.center) }
             }
         }

@@ -17,28 +17,28 @@ struct KhatmaView: View {
                         .gesture(DragGesture(minimumDistance: 4).onChanged { ring.drag($0.translation.width) }.onEnded { ring.release($0.predictedEndTranslation.width - $0.translation.width, back: true) })
                     VStack(spacing: 0) {
                         Text(verbatim: "\(Int((Double(store.data.khatma?.page ?? 0) / 604 * 100).rounded()))%").font(.system(size: 46, weight: .semibold, design: .rounded)).monospacedDigit()
-                        Text(juz == 0 ? "ثلاثون جزءًا" : "أنهيت \(juz) من 30").font(.subheadline).foregroundStyle(.secondary)
+                        Text(juz == 0 ? tr("ثلاثون جزءًا") : tr("أنهيت \(juz) من 30")).font(.subheadline).foregroundStyle(.secondary)
                     }
                     .offset(y: -8).allowsHitTesting(false)
                 }
-                .accessibilityElement(children: .ignore).accessibilityLabel("تقدم الختمة").accessibilityValue("\(juz) من 30 جزءًا")
+                .accessibilityElement(children: .ignore).accessibilityLabel(tr("تقدم الختمة")).accessibilityValue(tr("\(juz) من 30 جزءًا"))
                 if let k = store.data.khatma, let r = store.portion {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("ورد اليوم").font(.subheadline.weight(.medium)).foregroundStyle(.tint)
-                        Text(verbatim: "من صفحة \(r.lowerBound) إلى \(r.upperBound)").font(.title2.bold())
-                        Text("تبدأ من سورة \(Mushaf.shared.surahs[Mushaf.shared.place(Mushaf.shared.ayahs(onPage: r.lowerBound).lowerBound).surah - 1].name)، وتقدر تقسّمها \(per(r.count)) بعد كل صلاة.").font(.subheadline).foregroundStyle(.secondary)
-                        Button { model.go(MushafStart(page: r.lowerBound, ayah: nil)) } label: { Text("اقرأ الورد").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
+                        Text(tr("ورد اليوم")).font(.subheadline.weight(.medium)).foregroundStyle(.tint)
+                        Text(verbatim: tr("من صفحة \(r.lowerBound) إلى \(r.upperBound)")).font(.title2.bold())
+                        Text(tr("تبدأ من سورة \(Mushaf.shared.surahs[Mushaf.shared.place(Mushaf.shared.ayahs(onPage: r.lowerBound).lowerBound).surah - 1].name)، وتقدر تقسّمها \(per(r.count)) بعد كل صلاة.")).font(.subheadline).foregroundStyle(.secondary)
+                        Button { model.go(MushafStart(page: r.lowerBound, ayah: nil)) } label: { Text(tr("اقرأ الورد")).font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
                     }
                     .padding(20).frame(maxWidth: .infinity, alignment: .leading).panel()
-                    HStack { stat("بدأت", Fmt.dayMonth(k.start)); stat("المدة", Fmt.days(k.days)); stat("ختمات", "\(k.done)") }
-                    Button("إلغاء الختمة", role: .destructive) { ask = true }.font(.subheadline)
+                    HStack { stat(tr("بدأت"), Fmt.dayMonth(k.start)); stat(tr("المدة"), Fmt.days(k.days)); stat(tr("ختمات"), "\(k.done)") }
+                    Button(tr("إلغاء الختمة"), role: .destructive) { ask = true }.font(.subheadline)
                 } else {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("بكم يوم تبي تختم؟").font(.title3.bold())
+                        Text(tr("بكم يوم تبي تختم؟")).font(.title3.bold())
                         HStack(spacing: 8) {
                             ForEach([7, 15, 30, 60], id: \.self) { d in
                                 Button { days = d; UISelectionFeedbackGenerator().selectionChanged() } label: {
-                                    VStack(spacing: 2) { Text("\(d)").font(.system(.title2, design: .rounded).weight(.semibold)); Text(d <= 10 ? "أيام" : "يوم").font(.caption).foregroundStyle(.secondary) }
+                                    VStack(spacing: 2) { Text("\(d)").font(.system(.title2, design: .rounded).weight(.semibold)); Text(Lang.en ? "days" : d <= 10 ? "أيام" : "يوم").font(.caption).foregroundStyle(.secondary) }
                                         .frame(maxWidth: .infinity).padding(.vertical, 12)
                                         .background(days == d ? AnyShapeStyle(.tint.opacity(0.22)) : AnyShapeStyle(.white.opacity(0.06)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                                         .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(days == d ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 1.5) }
@@ -46,15 +46,15 @@ struct KhatmaView: View {
                                 .buttonStyle(Press())
                             }
                         }
-                        Text("يعني \(pages(Int((604.0 / Double(days)).rounded(.up)))) كل يوم.").font(.subheadline).foregroundStyle(.secondary)
-                        Button { store.data.khatma = .init(start: Date(), days: days); ring.fill(0) } label: { Text("ابدأ الختمة").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
+                        Text(tr("يعني \(pages(Int((604.0 / Double(days)).rounded(.up)))) كل يوم.")).font(.subheadline).foregroundStyle(.secondary)
+                        Button { store.data.khatma = .init(start: Date(), days: days); ring.fill(0) } label: { Text(tr("ابدأ الختمة")).font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
                     }
                     .padding(20).panel()
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack { Text("قراءتك اليوم").font(.headline); Spacer(); Text(verbatim: "\(store.readToday) من \(store.data.pageGoal)").monospacedDigit().foregroundStyle(.secondary) }
+                    HStack { Text(tr("قراءتك اليوم")).font(.headline); Spacer(); Text(verbatim: tr("\(store.readToday) من \(store.data.pageGoal)")).monospacedDigit().foregroundStyle(.secondary) }
                     ProgressView(value: min(1, Double(store.readToday) / Double(max(1, store.data.pageGoal))))
-                    Stepper("هدفك: \(pages(store.data.pageGoal))", value: $store.data.pageGoal, in: 1...60)
+                    Stepper(tr("هدفك: \(pages(store.data.pageGoal))"), value: $store.data.pageGoal, in: 1...60)
                 }
                 .padding(20).panel()
             }
@@ -63,10 +63,10 @@ struct KhatmaView: View {
         .background(Backdrop(stone: .turquoise, center: .top))
         .onAppear { ring.idle = 0; ring.tilt = 0.5; ring.fill(juz, animated: false) }
         .onChange(of: store.data.khatma?.page) { _ in ring.fill(juz) }
-        .confirmationDialog("تلغي ختمتك الحالية؟", isPresented: $ask, titleVisibility: .visible) { Button("إلغاء الختمة", role: .destructive) { store.data.khatma = nil; ring.fill(0) } }
+        .confirmationDialog(tr("تلغي ختمتك الحالية؟"), isPresented: $ask, titleVisibility: .visible) { Button(tr("إلغاء الختمة"), role: .destructive) { store.data.khatma = nil; ring.fill(0) } }
     }
     private func per(_ n: Int) -> String { pages(Int((Double(n) / 5).rounded(.up))) }
-    private func pages(_ n: Int) -> String { switch n { case 1: return "صفحة وحدة"; case 2: return "صفحتين"; case 3...10: return "\(n) صفحات"; default: return "\(n) صفحة" } }
+    private func pages(_ n: Int) -> String { Fmt.pages(n) }
     private func stat(_ t: String, _ v: String) -> some View { VStack(spacing: 3) { Text(v).font(.headline).monospacedDigit(); Text(t).font(.footnote).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).padding(.vertical, 14).panel(20) }
 }
 
@@ -75,7 +75,7 @@ struct Quote: View {
     let id: String
     var body: some View {
         if let q = Library.shared.quotes[id] {
-            VStack(spacing: 8) { Text(q.h ?? "").font(.dhikr(23)).lineSpacing(8).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true); Text(q.s ?? "").font(.footnote).foregroundStyle(.secondary) }.frame(maxWidth: .infinity)
+            VStack(spacing: 8) { Text(q.h ?? "").font(.dhikr(23)).arabic().lineSpacing(8).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true); Text(q.s ?? "").font(.footnote).foregroundStyle(.secondary) }.frame(maxWidth: .infinity)
         }
     }
 }
@@ -89,7 +89,7 @@ struct NamesView: View {
         ScrollView {
             VStack(spacing: 18) {
                 Quote(id: "names")
-                if !model.prefs.known.isEmpty { Text("حفظت \(model.prefs.known.count) من 99").font(.headline).foregroundStyle(.tint) }
+                if !model.prefs.known.isEmpty { Text(tr("حفظت \(model.prefs.known.count) من 99")).font(.headline).foregroundStyle(.tint) }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 12) {
                     ForEach(Array(names.enumerated()), id: \.element.id) { i, n in
                         let on = model.prefs.known.contains(n.n), st = Stone.allCases[(i / 3 + i % 3) % 5]
@@ -103,7 +103,7 @@ struct NamesView: View {
                         .buttonStyle(Press()).accessibilityLabel(n.n).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
-                Text("الأسماء كما جمعها الشيخ ابن عثيمين رحمه الله في القواعد المثلى، من القرآن والسنة.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 8)
+                Text(tr("الأسماء كما جمعها الشيخ ابن عثيمين رحمه الله في القواعد المثلى، من القرآن والسنة.")).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 8)
             }
             .padding(.horizontal, 16).padding(.vertical, 18)
         }
@@ -132,18 +132,18 @@ struct NameDetail: View {
                 .gesture(turn(6))
                 VStack(spacing: 12) {
                     if let r = name.r, let p = Library.shared.quranPart(r) {
-                        Text(p.verses.map(\.1).joined(separator: " ")).font(.mushaf(25)).lineSpacing(13).multilineTextAlignment(.center)
-                        Text(verbatim: "\(p.title)، الآية \(p.verses[0].0)").font(.footnote).foregroundStyle(.secondary)
+                        Text(p.verses.map(\.1).joined(separator: " ")).font(.mushaf(25)).arabic().lineSpacing(13).multilineTextAlignment(.center)
+                        Text(verbatim: tr("\(p.title)، الآية \(p.verses[0].0)")).font(.footnote).foregroundStyle(.secondary)
                     } else {
-                        if let h = name.h { Text(h).font(.dhikr(26)).lineSpacing(10).multilineTextAlignment(.center) }
+                        if let h = name.h { Text(h).font(.dhikr(26)).arabic().lineSpacing(10).multilineTextAlignment(.center) }
                         if let s = name.s { Text(s).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
                     }
                 }
                 .padding(.horizontal, 24).padding(.vertical, 10).frame(maxWidth: .infinity).contentShape(Rectangle()).simultaneousGesture(turn(16))
                 HStack(spacing: 12) {
-                    Button { step(-1) } label: { Image(systemName: "chevron.backward") }.quietButton().accessibilityLabel("السابق").disabled(i == 0)
-                    Button { if on { model.prefs.known.remove(name.n) } else { model.prefs.known.insert(name.n); Feel.shared.done(model.prefs) }; scene.glow = on ? 0.15 : 1.1 } label: { Label(on ? "حفظته" : "علّمه محفوظ", systemImage: on ? "checkmark" : "bookmark").font(.headline).foregroundStyle(.black) }.mainButton()
-                    Button { step(1) } label: { Image(systemName: "chevron.forward") }.quietButton().accessibilityLabel("التالي").disabled(i == names.count - 1)
+                    Button { step(-1) } label: { Image(systemName: "chevron.backward") }.quietButton().accessibilityLabel(tr("السابق")).disabled(i == 0)
+                    Button { if on { model.prefs.known.remove(name.n) } else { model.prefs.known.insert(name.n); Feel.shared.done(model.prefs) }; scene.glow = on ? 0.15 : 1.1 } label: { Label(on ? tr("حفظته") : tr("علّمه محفوظ"), systemImage: on ? "checkmark" : "bookmark").font(.headline).foregroundStyle(.black) }.mainButton()
+                    Button { step(1) } label: { Image(systemName: "chevron.forward") }.quietButton().accessibilityLabel(tr("التالي")).disabled(i == names.count - 1)
                 }
                 .padding(.top, 14)
             }
@@ -158,7 +158,7 @@ struct NameDetail: View {
             .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) { scene.drag(v.translation.width) } }
             .onEnded { v in
                 scene.release()
-                if abs(v.predictedEndTranslation.width) > 160, abs(v.translation.width) > abs(v.translation.height) { step(v.translation.width > 0 ? 1 : -1) }
+                if abs(v.predictedEndTranslation.width) > 160, abs(v.translation.width) > abs(v.translation.height) { step(v.translation.width * Lang.flow > 0 ? 1 : -1) }
             }
     }
     private func step(_ d: Int) { let n = i + d; guard names.indices.contains(n) else { return }; withAnimation(.easeInOut(duration: 0.25)) { i = n }; UISelectionFeedbackGenerator().selectionChanged(); look() }
@@ -199,15 +199,15 @@ struct DuaList: View {
     }
     private func item(_ i: Int, _ d: Dhikr) -> some View {
         let quran = d.q?.first.flatMap { Library.shared.quranPart($0) }, text = d.t ?? quran?.verses.map(\.1).joined(separator: " ") ?? ""
-        let from = quran.map { p in "\(p.title)، الآية \(p.verses[0].0)" } ?? d.s ?? ""
+        let from = quran.map { p in tr("\(p.title)، الآية \(p.verses[0].0)") } ?? d.s ?? ""
         return VStack(spacing: 16) {
             Text(text).font(quran == nil ? .dhikr(model.prefs.fontSize * 0.92) : .mushaf(model.prefs.fontSize * 0.95)).lineSpacing(model.prefs.fontSize * 0.42).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 18) {
                 Text(from).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Button { UIPasteboard.general.string = Library.shared.copyText(d); copied = i } label: { Image(systemName: copied == i ? "checkmark" : "doc.on.doc") }.accessibilityLabel("نسخ")
-                Button { share = Library.shared.copyText(d) } label: { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("مشاركة")
-                Button { card = .text(text, from, quran != nil) } label: { Image(systemName: "photo") }.accessibilityLabel("بطاقة")
+                Button { UIPasteboard.general.string = Library.shared.copyText(d); copied = i } label: { Image(systemName: copied == i ? "checkmark" : "doc.on.doc") }.accessibilityLabel(tr("نسخ"))
+                Button { share = Library.shared.copyText(d) } label: { Image(systemName: "square.and.arrow.up") }.accessibilityLabel(tr("مشاركة"))
+                Button { card = .text(text, from, quran != nil) } label: { Image(systemName: "photo") }.accessibilityLabel(tr("بطاقة"))
             }
             .foregroundStyle(stone.tint)
         }
@@ -226,7 +226,7 @@ struct RuqyahView: View {
                     Button { model.go(c) } label: {
                         HStack(spacing: 14) {
                             GemIcon(stone: c.id == "x-ruqq" ? .moon : .turquoise, lit: model.today.done.contains(c.id), size: 48)
-                            VStack(alignment: .leading, spacing: 2) { Text(c.n).font(.title3.weight(.semibold)).foregroundStyle(.white); Text(c.id == "x-ruqq" ? "سور وآيات ثبتت الرقية بها" : "أدعية نبوية للرقية").font(.subheadline).foregroundStyle(.secondary) }
+                            VStack(alignment: .leading, spacing: 2) { Text(c.n).font(.title3.weight(.semibold)).foregroundStyle(.white); Text(c.id == "x-ruqq" ? tr("سور وآيات ثبتت الرقية بها") : tr("أدعية نبوية للرقية")).font(.subheadline).foregroundStyle(.secondary) }
                             Spacer(minLength: 0)
                         }
                         .padding(18).panel()

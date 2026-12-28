@@ -5,17 +5,17 @@ import SwiftUI
 final class Hifz: ObservableObject {
     enum Kind: String, Codable {
         case wrong, missed, added, skipped, tajweed
-        var title: String { switch self { case .wrong: return "هنا غلط"; case .missed: return "نسيت كلمة"; case .added: return "زدت كلمة"; case .skipped: return "فاتك من هنا"; case .tajweed: return "ملاحظة نطق" } }
-        var name: String { switch self { case .wrong: return "كلمة غلط"; case .missed: return "كلمة ناقصة"; case .added: return "كلمة زايدة"; case .skipped: return "تجاوزت آية"; case .tajweed: return "ملاحظة نطق" } }
+        var title: String { switch self { case .wrong: return tr("هنا غلط"); case .missed: return tr("نسيت كلمة"); case .added: return tr("زدت كلمة"); case .skipped: return tr("فاتك من هنا"); case .tajweed: return tr("ملاحظة نطق") } }
+        var name: String { switch self { case .wrong: return tr("كلمة غلط"); case .missed: return tr("كلمة ناقصة"); case .added: return tr("كلمة زايدة"); case .skipped: return tr("تجاوزت آية"); case .tajweed: return tr("ملاحظة نطق") } }
     }
-    struct Hit: Codable, Equatable { var kind: Kind, note: String? = nil; var name: String { note.map { "\(kind.name): \($0)" } ?? kind.name } }
+    struct Hit: Codable, Equatable { var kind: Kind, note: String? = nil; var name: String { note.map { "\(kind.name): \(tr(data: $0))" } ?? kind.name } }
     struct Slip: Codable, Equatable, Identifiable { var word: Int, hit: Hit, count = 1, at = Date(), good = 0; var id: Int { word } }
     struct Take: Codable, Equatable, Identifiable { var id = UUID(), at = Date(), seconds = 0, words = 0, slips = 0, from = 0, to = 0, test = false }
     struct Page: Codable, Equatable { var every = 1.0, due = Date(), score = 0.0, times = 0 }
     enum Mode: String, Codable, CaseIterable, Identifiable {
         case listen, recite, test
         var id: String { rawValue }
-        var name: String { switch self { case .listen: return "استمع"; case .recite: return "سمّع"; case .test: return "اختبر" } }
+        var name: String { switch self { case .listen: return tr("استمع"); case .recite: return tr("سمّع"); case .test: return tr("اختبر") } }
         var symbol: String { switch self { case .listen: return "speaker.wave.2.fill"; case .recite: return "mic.fill"; case .test: return "questionmark" } }
         var stone: Stone { switch self { case .listen: return .lapis; case .recite: return .turquoise; case .test: return .amber } }
     }
@@ -23,7 +23,7 @@ final class Hifz: ObservableObject {
     enum Tone: String, Codable, CaseIterable, Identifiable {
         case beads, knock, hasbuk, off
         var id: String { rawValue }
-        var name: String { switch self { case .beads: return "خرزتين"; case .knock: return "طرقتين"; case .hasbuk: return "«حسبك»"; case .off: return "بدون" } }
+        var name: String { switch self { case .beads: return tr("خرزتين"); case .knock: return tr("طرقتين"); case .hasbuk: return tr("«حسبك»"); case .off: return tr("بدون") } }
         var length: Double { switch self { case .beads: return 0.45; case .knock: return 0.35; case .hasbuk: return 1; case .off: return 0 } }
     }
     struct Data: Codable, Equatable {
@@ -106,9 +106,9 @@ final class Hifz: ObservableObject {
             guard let d = g.date(byAdding: .day, value: i, to: today), let t = g.date(bySettingHour: hour, minute: 0, second: 0, of: d), t > Date() else { return nil }
             if i == 0, q.readToday >= q.data.pageGoal { return nil }     // خلّص ورده اليوم
             let n = due(by: t).count
-            if n > 0 { return ("مراجعة اليوم", n == 1 ? "عندك صفحة وحدة حان وقت مراجعتها." : (n == 2 ? "عندك صفحتين حان وقت مراجعتهم." : "عندك \(n) \(n <= 10 ? "صفحات" : "صفحة") حان وقت مراجعتها."), t) }
-            if let r = q.portion { return ("ورد الختمة", "وردك اليوم يبدأ من صفحة \(r.lowerBound).", t) }
-            return ("وردك من القرآن", "وقفت عند سورة \(m.surahs[m.place(a).surah - 1].name)، صفحة \(q.data.page).", t)
+            if n > 0 { return (tr("مراجعة اليوم"), n == 1 ? tr("عندك صفحة وحدة حان وقت مراجعتها.") : (n == 2 ? tr("عندك صفحتين حان وقت مراجعتهم.") : tr("عندك \(n) \(n <= 10 ? tr("صفحات") : tr("صفحة")) حان وقت مراجعتها.")), t) }
+            if let r = q.portion { return (tr("ورد الختمة"), tr("وردك اليوم يبدأ من صفحة \(r.lowerBound)."), t) }
+            return (tr("وردك من القرآن"), tr("وقفت عند سورة \(m.surahs[m.place(a).surah - 1].name)، صفحة \(q.data.page)."), t)
         }
     }
 
@@ -129,7 +129,7 @@ final class Hifz: ObservableObject {
         guard RootView.shot != nil else { return }
         let m = Mushaf.shared; var d = Data(); d.coach = true
         for (i, w) in [(m.index(67, 3), 7), (m.index(67, 8), 3), (m.index(18, 10), 5), (m.index(36, 12), 6), (m.index(55, 33), 4)].map({ m.ayahs[$0.0] + $0.1 }).enumerated() {
-            d.slips.append(Slip(word: w, hit: [Hit(kind: .wrong), Hit(kind: .missed), Hit(kind: .tajweed, note: "الغنة"), Hit(kind: .missed), Hit(kind: .wrong)][i], count: [3, 1, 2, 1, 2][i], at: Date().addingTimeInterval(-9000 * Double(i + 1))))
+            d.slips.append(Slip(word: w, hit: [Hit(kind: .wrong), Hit(kind: .missed), Hit(kind: .tajweed, note: "الغنّة"), Hit(kind: .missed), Hit(kind: .wrong)][i], count: [3, 1, 2, 1, 2][i], at: Date().addingTimeInterval(-9000 * Double(i + 1))))
         }
         for i in 0..<14 where i % 5 != 3 { d.takes.append(Take(at: Date().addingTimeInterval(-86400 * Double(i) - 600), seconds: 260 + (i * 97) % 400, words: 120 + (i * 83) % 260, slips: (i * 7) % 9, from: m.index(67, 1), to: m.index(67, 12))) }
         for (i, p) in (562...568).enumerated() { d.pages["\(p)"] = Page(every: 4, due: Date().addingTimeInterval(86400 * Double(i - 3)), score: 0.97, times: 2) }

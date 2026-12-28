@@ -84,7 +84,7 @@ struct MushafScreen: View {
     }
 
     @ToolbarContentBuilder private var bars: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("إغلاق المصحف") }
+        ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(tr("إغلاق المصحف")) }
         ToolbarItem(placement: .principal) {
             VStack(spacing: 1) {
                 Text(title.0).font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: theme.ink))
@@ -92,20 +92,20 @@ struct MushafScreen: View {
             }
             .accessibilityElement(children: .combine)
         }
-        ToolbarItem(placement: .primaryAction) { Button { sheet = .index } label: { Image(systemName: "list.bullet") }.accessibilityLabel("الفهرس") }
+        ToolbarItem(placement: .primaryAction) { Button { sheet = .index } label: { Image(systemName: "list.bullet") }.accessibilityLabel(tr("الفهرس")) }
         ToolbarItemGroup(placement: .bottomBar) {
-            Button { sheet = .look } label: { Image(systemName: "textformat.size") }.accessibilityLabel("المظهر")
+            Button { sheet = .look } label: { Image(systemName: "textformat.size") }.accessibilityLabel(tr("المظهر"))
             Spacer()
-            Button { sheet = .memorize } label: { Image(systemName: store.hide == .none ? "eye.slash" : "eye.slash.fill") }.accessibilityLabel("الحفظ")
+            Button { sheet = .memorize } label: { Image(systemName: store.hide == .none ? "eye.slash" : "eye.slash.fill") }.accessibilityLabel(tr("الحفظ"))
             Spacer()
-            Button { if reciter.ayah == nil { listener.stop(); reciter.play(from: firstAyah) } else { reciter.stop() } } label: { Image(systemName: reciter.ayah == nil ? "play.fill" : "stop.fill") }.accessibilityLabel(reciter.ayah == nil ? "استمع" : "أوقف التلاوة")
+            Button { if reciter.ayah == nil { listener.stop(); reciter.play(from: firstAyah) } else { reciter.stop() } } label: { Image(systemName: reciter.ayah == nil ? "play.fill" : "stop.fill") }.accessibilityLabel(reciter.ayah == nil ? tr("استمع") : tr("أوقف التلاوة"))
             Spacer()
-            Button { sheet = .hifz } label: { Image(systemName: "checklist") }.accessibilityLabel("أخطائي")
+            Button { sheet = .hifz } label: { Image(systemName: "checklist") }.accessibilityLabel(tr("أخطائي"))
         }
     }
     private var title: (String, String) {
         let m = Mushaf.shared, a = m.ayahs(onPage: control.page).lowerBound
-        return ("سورة \(m.surahs[m.place(a).surah - 1].name)", "الجزء \(m.juz(ofAyah: a)) · صفحة \(control.page)")
+        return (tr("سورة \(m.surahs[m.place(a).surah - 1].name)"), tr("الجزء \(m.juz(ofAyah: a)) · صفحة \(control.page)"))
     }
     /// أول آية تبدأ بالصفحة
     private var firstAyah: Int {
@@ -147,12 +147,12 @@ struct MushafScreen: View {
                     }
                 }
             }
-            .buttonStyle(.plain).accessibilityHint("تغيير القارئ")
+            .buttonStyle(.plain).accessibilityHint(tr("تغيير القارئ"))
             Spacer(minLength: 0)
             HStack(spacing: 18) {
-                Button { reciter.skip(-1) } label: { Image(systemName: "backward.end.fill") }.accessibilityLabel("الآية السابقة")
-                Button { reciter.toggle() } label: { if reciter.loading { ProgressView() } else { Image(systemName: reciter.playing ? "pause.fill" : "play.fill").font(.title2) } }.frame(width: 26).accessibilityLabel(reciter.playing ? "إيقاف مؤقت" : "تشغيل")
-                Button { reciter.skip(1) } label: { Image(systemName: "forward.end.fill") }.accessibilityLabel("الآية التالية")
+                Button { reciter.skip(-1) } label: { Image(systemName: "backward.end.fill") }.accessibilityLabel(tr("الآية السابقة"))
+                Button { reciter.toggle() } label: { if reciter.loading { ProgressView() } else { Image(systemName: reciter.playing ? "pause.fill" : "play.fill").font(.title2) } }.frame(width: 26).accessibilityLabel(reciter.playing ? tr("إيقاف مؤقت") : tr("تشغيل"))
+                Button { reciter.skip(1) } label: { Image(systemName: "forward.end.fill") }.accessibilityLabel(tr("الآية التالية"))
             }
             .environment(\.layoutDirection, .leftToRight).foregroundStyle(accent)
         }
@@ -162,23 +162,23 @@ struct MushafScreen: View {
         HStack(spacing: 12) {
             switch listener.state {
             case .loading(let f):
-                ProgressView(value: f).frame(width: 90); Text(f < 1 && f > 0 ? "نجهّز السمع \(Int(f * 100))%" : "نجهّز السمع").font(.subheadline.weight(.medium)); Spacer()
+                ProgressView(value: f).frame(width: 90); Text(f < 1 && f > 0 ? tr("نجهّز السمع \(Int(f * 100))%") : tr("نجهّز السمع")).font(.subheadline.weight(.medium)); Spacer()
             case .failed(let t):
                 VStack(alignment: .leading, spacing: 10) {
                     Text(t).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 22) { Button("جرّب مرة ثانية") { listener.retry() }.fontWeight(.semibold); Button("إغلاق") { listener.stop() }.foregroundStyle(.secondary) }.font(.subheadline)
+                    HStack(spacing: 22) { Button(tr("جرّب مرة ثانية")) { listener.retry() }.fontWeight(.semibold); Button(tr("إغلاق")) { listener.stop() }.foregroundStyle(.secondary) }.font(.subheadline)
                 }
                 Spacer(minLength: 0)
             default:
                 Image(systemName: "waveform").font(.title3).foregroundStyle(accent).pulsing()
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(listener.ayah.map { Mushaf.shared.name($0) } ?? "اقرأ، والمصحف يتابعك").font(.subheadline.weight(.semibold)).lineLimit(1)
-                    if listener.mode == .follow { Button { listener.stop(); pay = true } label: { Text("كشف الأخطاء ضمن نَظْم برو").font(.caption) }.buttonStyle(.plain).foregroundStyle(accent) }
-                    else if listener.cheer { Text("صح، كمّل").font(.caption.weight(.semibold)).foregroundStyle(Stone.turquoise.tint) }
-                    else { let n = listener.recital?.bad ?? 0; Text(n == 0 ? "ما فيه أخطاء" : (n == 1 ? "كلمة تحتاج مراجعة" : (n == 2 ? "كلمتين تحتاج مراجعة" : "\(n) \(n <= 10 ? "كلمات" : "كلمة") تحتاج مراجعة"))).font(.caption).foregroundStyle(.secondary) }
+                    Text(listener.ayah.map { Mushaf.shared.name($0) } ?? tr("اقرأ، والمصحف يتابعك")).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    if listener.mode == .follow { Button { listener.stop(); pay = true } label: { Text(tr("كشف الأخطاء ضمن نَظْم برو")).font(.caption) }.buttonStyle(.plain).foregroundStyle(accent) }
+                    else if listener.cheer { Text(tr("صح، كمّل")).font(.caption.weight(.semibold)).foregroundStyle(Stone.turquoise.tint) }
+                    else { let n = listener.recital?.bad ?? 0; Text(n == 0 ? tr("ما فيه أخطاء") : (n == 1 ? tr("كلمة تحتاج مراجعة") : (n == 2 ? tr("كلمتين تحتاج مراجعة") : tr("\(n) \(n <= 10 ? tr("كلمات") : tr("كلمة")) تحتاج مراجعة")))).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
-                Button { listener.stop() } label: { Image(systemName: "stop.fill") }.accessibilityLabel("أوقف التسميع")
+                Button { listener.stop() } label: { Image(systemName: "stop.fill") }.accessibilityLabel(tr("أوقف التسميع"))
             }
         }
         .foregroundStyle(Color(uiColor: theme.ink)).padding(.horizontal, 18).padding(.vertical, 13).glassPanel(24)
@@ -187,12 +187,12 @@ struct MushafScreen: View {
     @ViewBuilder private func panel(_ s: Sheet) -> some View {
         switch s {
         case .look: LookPanel(pay: { sheet = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { pay = true } }).presentationDetents([.medium, .large])
-        case .index: NavigationStack { QuranIndex(open: { p, a in sheet = nil; if let a { control.go(ayah: a) } else { control.go(p, animated: false) } }).navigationTitle("الفهرس").navigationBarTitleDisplayMode(.inline) }
+        case .index: NavigationStack { QuranIndex(open: { p, a in sheet = nil; if let a { control.go(ayah: a) } else { control.go(p, animated: false) } }).navigationTitle(tr("الفهرس")).navigationBarTitleDisplayMode(.inline) }
         case .memorize: MemorizePanel(page: control.page, done: { sheet = nil }).presentationDetents([.medium, .large])
         case .hifz:
             NavigationStack {
-                Locked(text: "كل كلمة تغلط فيها تنحفظ لك لين تتقنها") { HifzView(open: { s in sheet = nil; if s.review { store.hide = .words; hifz.data.mode = .recite }; if let a = s.ayah { control.go(ayah: a) } else { control.go(s.page, animated: false) } }) }
-                    .navigationTitle("أخطائي ومراجعتي").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { sheet = nil } } }
+                Locked(text: tr("كل كلمة تغلط فيها تنحفظ لك لين تتقنها")) { HifzView(open: { s in sheet = nil; if s.review { store.hide = .words; hifz.data.mode = .recite }; if let a = s.ayah { control.go(ayah: a) } else { control.go(s.page, animated: false) } }) }
+                    .navigationTitle(tr("أخطائي ومراجعتي")).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("تم")) { sheet = nil } } }
             }
             .modifier(SheetLook(dark: true, tint: Stone.turquoise.tint))
         case .voice: VoicePanel(surah: Mushaf.shared.place(reciter.ayah ?? firstAyah).surah).presentationDetents([.medium, .large])
@@ -247,7 +247,7 @@ struct JuzStrand: View {
     var body: some View {
         VStack(spacing: 6) {
             if let p = at {
-                Text(verbatim: "صفحة \(p) · \(Mushaf.shared.surahs[Mushaf.shared.place(Mushaf.shared.ayahs(onPage: p).lowerBound).surah - 1].name) · الجزء \(juz)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(ink).padding(.top, 10)
+                Text(verbatim: tr("صفحة \(p) · \(Mushaf.shared.surahs[Mushaf.shared.place(Mushaf.shared.ayahs(onPage: p).lowerBound).surah - 1].name) · الجزء \(juz)")).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(ink).padding(.top, 10)
             }
             GeometryReader { g in
                 // الخرزة أكبر من مكانها شوي (التوهّج)، فالمكان ثابت والخرزة تطلع عنه
@@ -267,11 +267,12 @@ struct JuzStrand: View {
                     }
                     .onEnded { _ in if let p = at { go(p) }; at = nil })
             }
+            .arabic()   // المصحف يمشي من اليمين بأي لغة
             .frame(height: 38)
         }
         .padding(.horizontal, 12).glassPanel(at == nil ? 19 : 24)
         .animation(.easeOut(duration: 0.18), value: at == nil)
-        .accessibilityElement().accessibilityLabel("خيط الأجزاء").accessibilityValue("الجزء \(juz)، صفحة \(page)")
+        .accessibilityElement().accessibilityLabel(tr("خيط الأجزاء")).accessibilityValue(tr("الجزء \(juz)، صفحة \(page)"))
         .accessibilityAdjustableAction { d in go(d == .increment ? page + 20 : page - 20) }
     }
 }
@@ -293,14 +294,14 @@ struct AyahSheet: View {
                 HStack {
                     Text(m.name(ayah)).font(.title3.bold())
                     Spacer()
-                    Button { close() } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary) }.buttonStyle(.plain).accessibilityLabel("إغلاق")
+                    Button { close() } label: { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary) }.buttonStyle(.plain).accessibilityLabel(tr("إغلاق"))
                 }
                 HStack(spacing: 0) {
-                    act("استمع", "play.fill") { Reciter.shared.play(from: ayah); close() }
-                    act("كرّر", "repeat") { store.data.repeatEach = max(3, store.data.repeatEach); Reciter.shared.play(from: ayah, range: ayah...ayah, times: 1); close() }
-                    act(copied ? "انتسخت" : "نسخ", copied ? "checkmark" : "doc.on.doc") { UIPasteboard.general.string = m.quote(ayah); copied = true }
-                    act("مشاركة", "square.and.arrow.up") { share = m.quote(ayah) }
-                    act("بطاقة", "photo") { card(.ayah(ayah)) }
+                    act(tr("استمع"), "play.fill") { Reciter.shared.play(from: ayah); close() }
+                    act(tr("كرّر"), "repeat") { store.data.repeatEach = max(3, store.data.repeatEach); Reciter.shared.play(from: ayah, range: ayah...ayah, times: 1); close() }
+                    act(copied ? tr("انتسخت") : tr("نسخ"), copied ? "checkmark" : "doc.on.doc") { UIPasteboard.general.string = m.quote(ayah); copied = true }
+                    act(tr("مشاركة"), "square.and.arrow.up") { share = m.quote(ayah) }
+                    act(tr("بطاقة"), "photo") { card(.ayah(ayah)) }
                 }
                 HStack(spacing: 0) {
                     ForEach(Stone.allCases) { s in
@@ -308,22 +309,22 @@ struct AyahSheet: View {
                         Button { withAnimation(.spring(response: 0.3)) { store.setMark(ayah, on ? nil : s) }; UISelectionFeedbackGenerator().selectionChanged() } label: {
                             GemIcon(stone: s, lit: on, size: on ? 56 : 38, says: s.name).frame(maxWidth: .infinity).frame(height: 50).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain).accessibilityLabel(Text(verbatim: "علامة \(s.name)")).accessibilityAddTraits(on ? .isSelected : [])
+                        .buttonStyle(.plain).accessibilityLabel(Text(verbatim: tr("علامة \(s.name)"))).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
                 let words = Tafsir.shared.meanings(ayah)
-                if !words.isEmpty { Picker("", selection: $part) { Text("التفسير").tag(0); Text("معاني الكلمات").tag(1) }.pickerStyle(.segmented) }
+                if !words.isEmpty { Picker("", selection: $part) { Text(tr("التفسير")).tag(0); Text(tr("معاني الكلمات")).tag(1) }.pickerStyle(.segmented) }
                 if part == 0 || words.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(Tafsir.shared.text(ayah)).font(.system(size: store.data.tafsirSize)).lineSpacing(store.data.tafsirSize * 0.45)
-                        Text("التفسير الميسر").font(.footnote).foregroundStyle(.secondary)
+                        Text(tr("التفسير الميسر")).font(.footnote).foregroundStyle(.secondary)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 14) {
                         ForEach(Array(words.enumerated()), id: \.offset) { _, w in
-                            VStack(alignment: .leading, spacing: 3) { Text(w.0).font(.mushaf(23)).foregroundStyle(.tint); Text(w.1).font(.system(size: store.data.tafsirSize - 1)) }
+                            VStack(alignment: .leading, spacing: 3) { Text(w.0).font(.mushaf(23)).arabic().foregroundStyle(.tint); Text(w.1).font(.system(size: store.data.tafsirSize - 1)) }
                         }
-                        Text("السراج في بيان غريب القرآن").font(.footnote).foregroundStyle(.secondary)
+                        Text(tr("السراج في بيان غريب القرآن")).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -347,7 +348,7 @@ struct LookPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("المظهر").font(.title3.bold())
+                Text(tr("المظهر")).font(.title3.bold())
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
                     ForEach(MushafTheme.all) { t in
                         let on = store.theme == t
@@ -355,7 +356,7 @@ struct LookPanel: View {
                             VStack(spacing: 7) {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(uiColor: t.bg))
-                                    Text(Mushaf.shared.words[4..<7].joined(separator: " ")).font(.mushaf(17)).foregroundStyle(Color(uiColor: t.ink)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
+                                    Text(Mushaf.shared.words[4..<7].joined(separator: " ")).font(.mushaf(17)).arabic().foregroundStyle(Color(uiColor: t.ink)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
                                     if t.premium && !nafis.active { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Color(uiColor: t.line)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(8) }
                                 }
                                 .frame(height: 66)
@@ -367,13 +368,13 @@ struct LookPanel: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack { Text("حجم الخط").font(.headline); Spacer(); if store.data.zoom > 1 { Button("نفس الطبعة") { store.data.zoom = 1 }.font(.subheadline) } }
-                    HStack(spacing: 14) { Image(systemName: "textformat.size.smaller"); Slider(value: $store.data.zoom, in: 1...2.4, step: 0.2) { Text("حجم الخط") }; Image(systemName: "textformat.size.larger") }.foregroundStyle(.secondary)
-                    Text("أو كبّر بأصبعين على الصفحة نفسها.").font(.footnote).foregroundStyle(.secondary)
+                    HStack { Text(tr("حجم الخط")).font(.headline); Spacer(); if store.data.zoom > 1 { Button(tr("نفس الطبعة")) { store.data.zoom = 1 }.font(.subheadline) } }
+                    HStack(spacing: 14) { Image(systemName: "textformat.size.smaller"); Slider(value: $store.data.zoom, in: 1...2.4, step: 0.2) { Text(tr("حجم الخط")) }; Image(systemName: "textformat.size.larger") }.foregroundStyle(.secondary)
+                    Text(tr("أو كبّر بأصبعين على الصفحة نفسها.")).font(.footnote).foregroundStyle(.secondary)
                 }
-                Picker("التقليب", selection: $store.data.vertical) { Text("صفحات").tag(false); Text("نزول متواصل").tag(true) }.pickerStyle(.segmented)
-                Toggle("مؤشر يتابع الكلمة مع القارئ", isOn: $store.data.pointer)
-                HStack { Text("خط التفسير"); Spacer(); Stepper("\(Int(store.data.tafsirSize))", value: $store.data.tafsirSize, in: 15...28, step: 1).fixedSize() }
+                Picker(tr("التقليب"), selection: $store.data.vertical) { Text(verbatim: Lang.en ? "Pages" : "صفحات").tag(false); Text(tr("نزول متواصل")).tag(true) }.pickerStyle(.segmented)
+                Toggle(tr("مؤشر يتابع الكلمة مع القارئ"), isOn: $store.data.pointer)
+                HStack { Text(tr("خط التفسير")); Spacer(); Stepper("\(Int(store.data.tafsirSize))", value: $store.data.tafsirSize, in: 15...28, step: 1).fixedSize() }
             }
             .padding(20)
         }
@@ -392,18 +393,18 @@ struct MemorizePanel: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("إخفاء", selection: $store.hide) { Text("بدون").tag(QuranStore.Hide.none); Text("أول كلمة تبقى").tag(QuranStore.Hide.words); Text("كل الكلمات").tag(QuranStore.Hide.all) }.pickerStyle(.segmented)
-                } header: { Text("أخفِ الكلمات") } footer: { Text("اضغط على الكلمة المخفية تنكشف. ومع «سمّع» تنكشف وأنت تقرأ.") }
-                Section("كرّر مقطع") {
-                    pick("من", $from); pick("إلى", $to)
-                    Picker("كل آية", selection: $store.data.repeatEach) { ForEach([1, 2, 3, 5, 7, 10], id: \.self) { Text(Fmt.times($0)).tag($0) } }
-                    Picker("المقطع كامل", selection: $times) { ForEach([1, 2, 3, 5, 10], id: \.self) { Text(Fmt.times($0)).tag($0) }; Text("بدون توقف").tag(0) }
-                    Picker("السرعة", selection: Binding(get: { store.data.rate }, set: { Reciter.shared.rate($0) })) { ForEach([0.75, 1, 1.25, 1.5], id: \.self) { Text(verbatim: "\($0.formatted(.number.locale(Locale(identifier: "en"))))×").tag($0) } }
-                    Button { Reciter.shared.play(from: min(from, to), range: min(from, to)...max(from, to), times: times); done() } label: { Label("ابدأ التكرار", systemImage: "play.fill") }
+                    Picker(tr("إخفاء"), selection: $store.hide) { Text(tr("بدون")).tag(QuranStore.Hide.none); Text(tr("أول كلمة تبقى")).tag(QuranStore.Hide.words); Text(tr("كل الكلمات")).tag(QuranStore.Hide.all) }.pickerStyle(.segmented)
+                } header: { Text(tr("أخفِ الكلمات")) } footer: { Text(tr("اضغط على الكلمة المخفية تنكشف. ومع «سمّع» تنكشف وأنت تقرأ.")) }
+                Section(tr("كرّر مقطع")) {
+                    pick(tr("من"), $from); pick(tr("إلى"), $to)
+                    Picker(tr("كل آية"), selection: $store.data.repeatEach) { ForEach([1, 2, 3, 5, 7, 10], id: \.self) { Text(Fmt.times($0)).tag($0) } }
+                    Picker(tr("المقطع كامل"), selection: $times) { ForEach([1, 2, 3, 5, 10], id: \.self) { Text(Fmt.times($0)).tag($0) }; Text(tr("بدون توقف")).tag(0) }
+                    Picker(tr("السرعة"), selection: Binding(get: { store.data.rate }, set: { Reciter.shared.rate($0) })) { ForEach([0.75, 1, 1.25, 1.5], id: \.self) { Text(verbatim: "\($0.formatted(.number.locale(Locale(identifier: "en"))))×").tag($0) } }
+                    Button { Reciter.shared.play(from: min(from, to), range: min(from, to)...max(from, to), times: times); done() } label: { Label(tr("ابدأ التكرار"), systemImage: "play.fill") }
                 }
             }
-            .navigationTitle("الحفظ").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم", action: done) } }
+            .navigationTitle(tr("الحفظ")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("تم"), action: done) } }
         }
         .onAppear { let r = Mushaf.shared.ayahs(onPage: page); from = r.lowerBound; to = r.upperBound }
     }
@@ -420,11 +421,11 @@ struct VoicePanel: View {
         NavigationStack {
             List {
                 Section {
-                    if let d = reciter.download { HStack { Text("ننزّل سورة \(Mushaf.shared.surahs[d.surah - 1].name)"); Spacer(); ProgressView(value: d.done).frame(width: 90) } }
-                    else if reciter.saved(surah) { Label("سورة \(Mushaf.shared.surahs[surah - 1].name) محفوظة على جهازك", systemImage: "checkmark.circle.fill").foregroundStyle(.secondary) }
-                    else { Button { reciter.save(surah) } label: { Label("نزّل سورة \(Mushaf.shared.surahs[surah - 1].name) للسماع بدون إنترنت", systemImage: "arrow.down.circle") } }
+                    if let d = reciter.download { HStack { Text(tr("ننزّل سورة \(Mushaf.shared.surahs[d.surah - 1].name)")); Spacer(); ProgressView(value: d.done).frame(width: 90) } }
+                    else if reciter.saved(surah) { Label(tr("سورة \(Mushaf.shared.surahs[surah - 1].name) محفوظة على جهازك"), systemImage: "checkmark.circle.fill").foregroundStyle(.secondary) }
+                    else { Button { reciter.save(surah) } label: { Label(tr("نزّل سورة \(Mushaf.shared.surahs[surah - 1].name) للسماع بدون إنترنت"), systemImage: "arrow.down.circle") } }
                 }
-                Section("القارئ") {
+                Section(tr("القارئ")) {
                     ForEach(Voice.all) { v in
                         Button { store.data.reciter = v.id; if reciter.ayah != nil { reciter.restart() } } label: {
                             HStack { VStack(alignment: .leading, spacing: 2) { Text(v.name).foregroundStyle(Color.primary); Text(v.style).font(.footnote).foregroundStyle(.secondary) }; Spacer(); if store.data.reciter == v.id { Image(systemName: "checkmark").foregroundStyle(.tint) } }
@@ -432,7 +433,7 @@ struct VoicePanel: View {
                     }
                 }
             }
-            .navigationTitle("التلاوة").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("التلاوة")).navigationBarTitleDisplayMode(.inline)
         }
     }
 }

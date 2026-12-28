@@ -75,7 +75,7 @@ final class Listener: ObservableObject {
     private func fail(_ error: Error) {
         guard !(error is CancellationError) else { return }
         if let e = ear { Task.detached { e.close() } }
-        state = .failed(error as? Ear.Fault == .denied ? "المايك مقفل للتطبيق. افتحه من إعدادات الآيفون." : (error is Ear.Fault ? "ما قدرنا نفتح المايك الحين." : "أول مرة نحتاج إنترنت ننزّل ملف السمع (42 ميجا). تأكد من الاتصال وجرّب."))
+        state = .failed(error as? Ear.Fault == .denied ? tr("المايك مقفل للتطبيق. افتحه من إعدادات الآيفون.") : (error is Ear.Fault ? tr("ما قدرنا نفتح المايك الحين.") : tr("أول مرة نحتاج إنترنت ننزّل ملف السمع (42 ميجا). تأكد من الاتصال وجرّب.")))
         NSLog("MISBAH listen gave up \(error)")
     }
     /// يفتح جلسة سمع جديدة والمايك ما ينقطع: حرة، أو من آية لآخر السورة (أو z)
@@ -147,7 +147,7 @@ final class Listener: ObservableObject {
             NSLog("MISBAH halt \(c) \(p.surah):\(p.ayah):\(w + 1) \(s.hit.kind)")
             stuck = s; cheer = false; ahead = nil; ayah = a; word = s.word; nudge += 1
             Feel.shared.slip(); ear?.hush(Hifz.shared.data.tone.length)
-            UIAccessibility.post(notification: .announcement, argument: "\(s.hit.kind.title)، ارجع لها")
+            UIAccessibility.post(notification: .announcement, argument: tr("\(s.hit.kind.title)، ارجع لها"))
             move(w < 8 && p.ayah > 1 ? a - 1 : a, to: plan.to)     // ممكن يرجع من الآية اللي قبلها
         case .remind: nudge += 1; Feel.shared.slip(); ear?.hush(Hifz.shared.data.tone.length)
         case .right:

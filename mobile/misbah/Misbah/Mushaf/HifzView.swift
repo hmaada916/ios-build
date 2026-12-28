@@ -17,48 +17,48 @@ struct HifzView: View {
             Section { chart }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2)).listRowSeparator(.hidden)
             Section {
                 if hifz.data.pages.isEmpty {
-                    Text("قل لنا وش حافظ، ونوزّع لك المراجعة على أيامك. الصفحة المتقنة تبعد عنك، واللي فيها أخطاء ترجع لك بكرة.").font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 4)
+                    Text(tr("قل لنا وش حافظ، ونوزّع لك المراجعة على أيامك. الصفحة المتقنة تبعد عنك، واللي فيها أخطاء ترجع لك بكرة.")).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 4)
                 } else if due.isEmpty {
-                    HStack(spacing: 14) { GemIcon(stone: .turquoise, lit: true, size: 50).frame(width: 38, height: 38); Text("خلّصت مراجعة اليوم").font(.headline) }
+                    HStack(spacing: 14) { GemIcon(stone: .turquoise, lit: true, size: 50).frame(width: 38, height: 38); Text(tr("خلّصت مراجعة اليوم")).font(.headline) }
                 } else {
                     Button { go(MushafStart(page: due[0], ayah: nil, review: true)) } label: {
                         HStack(spacing: 14) {
                             GemIcon(stone: .turquoise, size: 40).frame(width: 38, height: 38)
-                            VStack(alignment: .leading, spacing: 2) { Text("ابدأ المراجعة").font(.headline).foregroundStyle(Color.primary); Text(verbatim: due.count == 1 ? "صفحة وحدة حان وقتها" : (due.count == 2 ? "صفحتين حان وقتها" : "\(due.count) \(due.count <= 10 ? "صفحات" : "صفحة") حان وقتها")).font(.subheadline).foregroundStyle(.secondary) }
+                            VStack(alignment: .leading, spacing: 2) { Text(tr("ابدأ المراجعة")).font(.headline).foregroundStyle(Color.primary); Text(verbatim: due.count == 1 ? tr("صفحة وحدة حان وقتها") : (due.count == 2 ? tr("صفحتين حان وقتها") : tr("\(due.count) \(due.count <= 10 ? tr("صفحات") : tr("صفحة")) حان وقتها"))).font(.subheadline).foregroundStyle(.secondary) }
                             Spacer(); Image(systemName: "play.fill").foregroundStyle(.tint)
                         }
                         .contentShape(Rectangle())
                     }
                     ForEach(due.prefix(4), id: \.self) { p in
                         Button { go(MushafStart(page: p, ayah: nil, review: true)) } label: {
-                            HStack { Text(verbatim: "صفحة \(p)").foregroundStyle(Color.primary); Text(m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].name).foregroundStyle(.secondary); Spacer(); if let k = hifz.data.pages["\(p)"], k.times > 0 { Text(verbatim: "آخر مرة \(Int((k.score * 100).rounded(.down)))%").font(.subheadline).monospacedDigit().foregroundStyle(.secondary) } }.contentShape(Rectangle())
+                            HStack { Text(verbatim: tr("صفحة \(p)")).foregroundStyle(Color.primary); Text(m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].name).foregroundStyle(.secondary); Spacer(); if let k = hifz.data.pages["\(p)"], k.times > 0 { Text(verbatim: tr("آخر مرة \(Int((k.score * 100).rounded(.down)))%")).font(.subheadline).monospacedDigit().foregroundStyle(.secondary) } }.contentShape(Rectangle())
                         }
                     }
                 }
-                Button { known = true } label: { Label("محفوظي", systemImage: "plus.circle.fill") }
-            } header: { Text("مراجعة اليوم") }
+                Button { known = true } label: { Label(tr("محفوظي"), systemImage: "plus.circle.fill") }
+            } header: { Text(tr("مراجعة اليوم")) }
             .row()
             Section {
-                if slips.isEmpty { Text("سمّع بصوتك، وأي كلمة تغلط فيها تجي هنا لين تتقنها.").font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 4) }
-                else { Button { test = true } label: { Label("اختبرني فيها", systemImage: "questionmark.circle.fill") } }
+                if slips.isEmpty { Text(tr("سمّع بصوتك، وأي كلمة تغلط فيها تجي هنا لين تتقنها.")).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 4) }
+                else { Button { test = true } label: { Label(tr("اختبرني فيها"), systemImage: "questionmark.circle.fill") } }
                 ForEach(slips) { s in
                     SlipRow(word: s.word, hit: s.hit, count: s.count).contentShape(Rectangle())
                         .onTapGesture { go(MushafStart(page: m.page(ofWord: s.word), ayah: m.ayah(ofWord: s.word))) }
-                        .accessibilityAction(named: "افتحها بالمصحف") { go(MushafStart(page: m.page(ofWord: s.word), ayah: m.ayah(ofWord: s.word))) }
+                        .accessibilityAction(named: tr("افتحها بالمصحف")) { go(MushafStart(page: m.page(ofWord: s.word), ayah: m.ayah(ofWord: s.word))) }
                 }
                 .onDelete { i in let w = Set(i.map { slips[$0].word }); hifz.data.slips.removeAll { w.contains($0.word) } }
-            } header: { Text("كلمات تحتاج مراجعة") } footer: { if !slips.isEmpty { Text("إذا قريتها صح مرتين تطلع من القائمة لحالها.") } }
+            } header: { Text(tr("كلمات تحتاج مراجعة")) } footer: { if !slips.isEmpty { Text(tr("إذا قريتها صح مرتين تطلع من القائمة لحالها.")) } }
             .row()
             Section {
-                Toggle("وقّفني لين أصححها", isOn: $hifz.data.halt)
-                Picker("صوت التنبيه", selection: $hifz.data.tone) { ForEach(Hifz.Tone.allCases) { Text($0.name).tag($0) } }.onChange(of: hifz.data.tone) { _ in Feel.shared.slip() }
-                Toggle("اهتزاز", isOn: $hifz.data.buzz)
-            } header: { Text("إذا غلطت وأنت تسمّع") } footer: { Text(hifz.data.halt ? "يوقف عند الكلمة الغلط وينبّهك، وما يكمّل لين تقراها صح. ولو أنت متأكد منها اضغط «قريتها صح»." : "يعلّم على الكلمة بالأحمر وتكمّل قراءتك، وتلقاها بالخلاصة.") }.row()
+                Toggle(tr("وقّفني لين أصححها"), isOn: $hifz.data.halt)
+                Picker(tr("صوت التنبيه"), selection: $hifz.data.tone) { ForEach(Hifz.Tone.allCases) { Text($0.name).tag($0) } }.onChange(of: hifz.data.tone) { _ in Feel.shared.slip() }
+                Toggle(tr("اهتزاز"), isOn: $hifz.data.buzz)
+            } header: { Text(tr("إذا غلطت وأنت تسمّع")) } footer: { Text(hifz.data.halt ? tr("يوقف عند الكلمة الغلط وينبّهك، وما يكمّل لين تقراها صح. ولو أنت متأكد منها اضغط «قريتها صح».") : tr("يعلّم على الكلمة بالأحمر وتكمّل قراءتك، وتلقاها بالخلاصة.")) }.row()
             if !hifz.data.takes.isEmpty {
-                Section("آخر التسميع") {
+                Section(tr("آخر التسميع")) {
                     ForEach(hifz.data.takes.prefix(8)) { t in
                         HStack {
-                            VStack(alignment: .leading, spacing: 2) { Text(verbatim: "\(m.surahs[m.place(t.from).surah - 1].name)\(t.test ? " · اختبار" : "")").font(.body.weight(.medium)); Text(verbatim: "\(Fmt.weekday(t.at, .current)) \(Fmt.dayMonth(t.at)) · \(t.words) كلمة").font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
+                            VStack(alignment: .leading, spacing: 2) { Text(verbatim: "\(m.surahs[m.place(t.from).surah - 1].name)\(t.test ? tr(" · اختبار") : "")").font(.body.weight(.medium)); Text(verbatim: tr("\(Fmt.weekday(t.at, .current)) \(Fmt.dayMonth(t.at)) · \(t.words) كلمة")).font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
                             Spacer()
                             Text(verbatim: "\(t.words == 0 ? 0 : max(0, 100 - t.slips * 100 / t.words))%").font(.system(.title3, design: .rounded).weight(.semibold)).monospacedDigit().foregroundStyle(.tint)
                         }
@@ -66,7 +66,7 @@ struct HifzView: View {
                 }
                 .row()
             }
-            Section { Toggle("ملاحظات النطق والتجويد", isOn: $hifz.data.pronounce) } footer: { Text("يعلّم بالذهبي على الغنّة والمد والقلقلة ومخارج الحروف. للتدريب بس، وما تغني عن القراءة على شيخ.") }.row()
+            Section { Toggle(tr("ملاحظات النطق والتجويد"), isOn: $hifz.data.pronounce) } footer: { Text(tr("يعلّم بالذهبي على الغنّة والمد والقلقلة ومخارج الحروف. للتدريب بس، وما تغني عن القراءة على شيخ.")) }.row()
         }
         .scrollContentBackground(.hidden)
         .background(Backdrop(stone: .turquoise, center: .top))
@@ -80,11 +80,11 @@ struct HifzView: View {
         let l = hifz.daily(14), top = max(1, l.map { $0.1.words }.max() ?? 1), pick = day.map { l[$0] }, s = pick?.1 ?? hifz.sum(days: 7)
         return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: pick.map { "\(Fmt.weekday($0.0, .current)) \(Fmt.dayMonth($0.0))" } ?? "آخر سبعة أيام").font(.subheadline.weight(.medium)).foregroundStyle(.tint)
+                Text(verbatim: pick.map { "\(Fmt.weekday($0.0, .current)) \(Fmt.dayMonth($0.0))" } ?? tr("آخر سبعة أيام")).font(.subheadline.weight(.medium)).foregroundStyle(.tint)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(verbatim: "\(s.words)").font(.system(size: 46, weight: .semibold, design: .rounded)).monospacedDigit().numberRoll(s.words); Text("كلمة").font(.headline).foregroundStyle(.secondary)
+                    Text(verbatim: "\(s.words)").font(.system(size: 46, weight: .semibold, design: .rounded)).monospacedDigit().numberRoll(s.words); Text(tr("كلمة")).font(.headline).foregroundStyle(.secondary)
                     Spacer()
-                    if s.words > 0 { VStack(alignment: .trailing, spacing: 1) { Text(verbatim: "إتقان \(Int((s.score * 100).rounded(.down)))%").font(.headline).monospacedDigit(); Text(Notifier.minutes(max(1, s.seconds / 60))).font(.footnote).foregroundStyle(.secondary) } }
+                    if s.words > 0 { VStack(alignment: .trailing, spacing: 1) { Text(verbatim: tr("إتقان \(Int((s.score * 100).rounded(.down)))%")).font(.headline).monospacedDigit(); Text(Notifier.minutes(max(1, s.seconds / 60))).font(.footnote).foregroundStyle(.secondary) } }
                 }
             }
             GeometryReader { g in
@@ -101,13 +101,13 @@ struct HifzView: View {
                 .gesture(DragGesture(minimumDistance: 8).onChanged { look($0.location.x, slot, l.count, of: g.size.width) }.onEnded { _ in rest() })
             }
             .frame(height: 96)
-            .accessibilityElement().accessibilityLabel("تسميع آخر أسبوعين").accessibilityValue(l.filter { $0.1.words > 0 }.map { "\(Fmt.dayMonth($0.0)) \($0.1.words) كلمة" }.joined(separator: "، "))
+            .accessibilityElement().accessibilityLabel(tr("تسميع آخر أسبوعين")).accessibilityValue(l.filter { $0.1.words > 0 }.map { tr("\(Fmt.dayMonth($0.0)) \($0.1.words) كلمة") }.joined(separator: "، "))
         }
         .padding(18).panel()
     }
-    /// اليوم اللي تحت الأصبع، والأقدم يمين
+    /// اليوم اللي تحت الأصبع، والأقدم أول الصف
     private func look(_ x: CGFloat, _ slot: CGFloat, _ n: Int, of w: CGFloat) {
-        let i = max(0, min(n - 1, Int((w - x) / slot))); guard i != day else { return }
+        let i = max(0, min(n - 1, Int((Lang.en ? x : w - x) / slot))); guard i != day else { return }
         UISelectionFeedbackGenerator().selectionChanged(); withAnimation(.easeOut(duration: 0.15)) { day = i }
     }
     private func rest() { let d = day; DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { if day == d { withAnimation { day = nil } } } }
@@ -128,9 +128,9 @@ struct KnownSurahs: View {
                 .accessibilityAddTraits(on ? .isSelected : []).row()
             }
             .scrollContentBackground(.hidden).background(Backdrop(stone: .turquoise, center: .top))
-            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "اسم السورة")
-            .navigationTitle("محفوظي").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }
+            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("اسم السورة"))
+            .navigationTitle(tr("محفوظي")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("تم")) { dismiss() } } }
         }
     }
 }
@@ -143,8 +143,8 @@ struct TestCover: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            TestView(page: page, scope: scope, open: { a in dismiss(); open?(a) }).navigationTitle("اختبرني").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("إغلاق") } }
+            TestView(page: page, scope: scope, open: { a in dismiss(); open?(a) }).navigationTitle(tr("اختبرني")).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(tr("إغلاق")) } }
         }
     }
 }

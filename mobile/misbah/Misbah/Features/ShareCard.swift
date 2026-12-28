@@ -12,7 +12,7 @@ struct ShareCard: View {
     enum Style: String, CaseIterable, Identifiable {
         case gem, strand, band, huge, page, night
         var id: String { rawValue }
-        var name: String { ["حجر", "خيط", "إطار", "غمرة", "ورق", "ليل"][Style.allCases.firstIndex(of: self)!] }
+        var name: String { [tr("حجر"), tr("خيط"), tr("إطار"), tr("غمرة"), tr("ورق"), tr("ليل")][Style.allCases.firstIndex(of: self)!] }
         var premium: Bool { self != .gem && self != .page }
     }
     let content: Content, style: Style, stone: Stone
@@ -90,7 +90,7 @@ struct CardMaker: View {
 
     var body: some View {
         if inside { core } else {
-            NavigationStack { core.navigationTitle("بطاقة").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("إغلاق") } } }
+            NavigationStack { core.navigationTitle(tr("بطاقة")).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(tr("إغلاق")) } } }
         }
     }
     private var core: some View {
@@ -118,11 +118,11 @@ struct CardMaker: View {
             .frame(height: 40)
             HStack(spacing: 0) {
                 ForEach(Stone.allCases) { s in Button { withAnimation(.easeInOut(duration: 0.2)) { stone = s } } label: { GemIcon(stone: s, lit: s == stone, size: s == stone ? 52 : 34, says: s.name).frame(height: 44).frame(maxWidth: .infinity) }.buttonStyle(.plain).accessibilityLabel(s.name) }
-                Button { withAnimation(.easeInOut(duration: 0.25)) { story.toggle() } } label: { Image(systemName: story ? "rectangle.portrait.fill" : "rectangle.portrait").font(.title2) }.frame(maxWidth: .infinity).accessibilityLabel(story ? "مقاس عادي" : "مقاس ستوري")
-                if inside { Button { withAnimation { step += 1 } } label: { Image(systemName: "shuffle").font(.title2) }.frame(maxWidth: .infinity).accessibilityLabel("نص ثاني") }
+                Button { withAnimation(.easeInOut(duration: 0.25)) { story.toggle() } } label: { Image(systemName: story ? "rectangle.portrait.fill" : "rectangle.portrait").font(.title2) }.frame(maxWidth: .infinity).accessibilityLabel(story ? tr("مقاس عادي") : tr("مقاس ستوري"))
+                if inside { Button { withAnimation { step += 1 } } label: { Image(systemName: "shuffle").font(.title2) }.frame(maxWidth: .infinity).accessibilityLabel(tr("نص ثاني")) }
             }
             .padding(.horizontal, 16)
-            Button { make() } label: { Label("مشاركة الصورة", systemImage: "square.and.arrow.up").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().padding(.horizontal, 24).padding(.bottom, 12)
+            Button { make() } label: { Label(tr("مشاركة الصورة"), systemImage: "square.and.arrow.up").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().padding(.horizontal, 24).padding(.bottom, 12)
         }
         .padding(.top, 12)
         .tint(stone.tint).background(Backdrop(stone: stone, center: .center))

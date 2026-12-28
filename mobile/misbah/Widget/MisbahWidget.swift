@@ -27,7 +27,7 @@ struct Night: View {
 }
 extension View {
     @ViewBuilder func night(_ s: Stone, at: UnitPoint = UnitPoint(x: 0.12, y: 0.1)) -> some View {
-        let v = environment(\.layoutDirection, .rightToLeft).environment(\.colorScheme, .dark)
+        let v = environment(\.layoutDirection, Lang.direction).environment(\.locale, Lang.locale).environment(\.colorScheme, .dark)
         if #available(iOS 17, *) { v.containerBackground(for: .widget) { Night(stone: s, at: at).environment(\.layoutDirection, .leftToRight) } }
         else { v.padding().frame(maxWidth: .infinity, maxHeight: .infinity).background(Night(stone: s, at: at)) }
     }
@@ -66,7 +66,7 @@ struct PrayerBody: View {
     @Environment(\.widgetFamily) private var family
     let e: PrayerEntry
     private var tz: TimeZone { e.place.timeZone }
-    var body: some View { if let m = e.moment { content(m) } else { Text("افتح نَظْم") } }
+    var body: some View { if let m = e.moment { content(m) } else { Text(tr("افتح نَظْم")) } }
 
     @ViewBuilder private func content(_ m: Moment) -> some View {
         switch family {
@@ -79,11 +79,11 @@ struct PrayerBody: View {
 
     private func small(_ m: Moment) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) { Gem(stone: m.next.stone, size: 62).offset(x: 6, y: -6); Spacer(); Text(e.place.name).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.6)).lineLimit(1) }
+            HStack(alignment: .top) { Gem(stone: m.next.stone, size: 62).offset(x: 6, y: -6); Spacer(); Text(e.place.title).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.6)).lineLimit(1) }
             Spacer(minLength: 0)
             Text(m.next.name).font(.headline).foregroundStyle(m.next.stone.tint)
             HStack(alignment: .firstTextBaseline, spacing: 3) { Text(Fmt.time(m.nextTime, tz)).font(.system(size: 36, weight: .semibold, design: .rounded)).monospacedDigit().fixedSize().foregroundStyle(.white); Text(Fmt.ampm(m.nextTime, tz)).font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.6)) }
-            HStack(spacing: 4) { Text("بعد").foregroundStyle(.white.opacity(0.5)); left(m) }.font(.footnote.weight(.medium))
+            HStack(spacing: 4) { Text(tr("بعد")).foregroundStyle(.white.opacity(0.5)); left(m) }.font(.footnote.weight(.medium))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -107,24 +107,24 @@ struct PrayerBody: View {
         VStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(m.next.name).font(.title3.bold()).foregroundStyle(m.next.stone.tint)
-                Text("بعد").font(.subheadline).foregroundStyle(.white.opacity(0.6))
+                Text(tr("بعد")).font(.subheadline).foregroundStyle(.white.opacity(0.6))
                 left(m).font(.subheadline.weight(.semibold))
                 Spacer(minLength: 4)
-                Text(e.place.name).font(.footnote).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                Text(e.place.title).font(.footnote).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
             }
             beads(m, 38)
         }
     }
     private func large(_ m: Moment) -> some View {
         VStack(spacing: 0) {
-            HStack { Text(verbatim: "\(Fmt.weekday(e.date, tz))، \(Fmt.hijri(e.date, tz))"); Spacer(); Text(e.place.name) }.font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.66))
+            HStack { Text(verbatim: "\(Fmt.weekday(e.date, tz))، \(Fmt.hijri(e.date, tz))"); Spacer(); Text(e.place.title) }.font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.66))
             Spacer(minLength: 0)
             HStack(spacing: 20) {
                 Gem(stone: m.next.stone, size: 118)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(m.next.name).font(.title2.bold()).foregroundStyle(m.next.stone.tint)
                     HStack(alignment: .firstTextBaseline, spacing: 4) { Text(Fmt.time(m.nextTime, tz)).font(.system(size: 50, weight: .semibold, design: .rounded)).monospacedDigit().fixedSize().foregroundStyle(.white); Text(Fmt.ampm(m.nextTime, tz)).font(.headline).foregroundStyle(.white.opacity(0.6)) }
-                    HStack(spacing: 5) { Text("بعد").foregroundStyle(.white.opacity(0.5)); left(m) }.font(.headline.weight(.medium))
+                    HStack(spacing: 5) { Text(tr("بعد")).foregroundStyle(.white.opacity(0.5)); left(m) }.font(.headline.weight(.medium))
                 }
                 Spacer(minLength: 0)
             }
@@ -132,7 +132,7 @@ struct PrayerBody: View {
             beads(m, 40)
             Spacer(minLength: 0)
             if let o = Occasion.upcoming(e.date, tz).first {
-                HStack { Text(o.name).foregroundStyle(.white); Spacer(); Text(o.days == 0 ? "اليوم" : "بعد \(Fmt.days(o.days))").foregroundStyle(m.next.stone.tint) }.font(.footnote.weight(.semibold))
+                HStack { Text(o.name).foregroundStyle(.white); Spacer(); Text(o.days == 0 ? tr("اليوم") : tr("بعد \(Fmt.days(o.days))")).foregroundStyle(m.next.stone.tint) }.font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 10).background(.white.opacity(0.07), in: Capsule())
             }
         }
@@ -141,7 +141,7 @@ struct PrayerBody: View {
 struct NextPrayer: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "next", provider: PrayerProvider()) { e in PrayerBody(e: e).night(e.moment?.next.stone ?? .amber, at: UnitPoint(x: 0.84, y: 0.16)).widgetURL(URL(string: "nazm://prayer")) }
-            .configurationDisplayName("الصلاة القادمة").description("حجر الصلاة القادمة، ووقتها، والباقي عليها.")
+            .configurationDisplayName(tr("الصلاة القادمة")).description(tr("حجر الصلاة القادمة، ووقتها، والباقي عليها."))
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -185,7 +185,7 @@ struct VerseBody: View {
             VStack(spacing: large ? 14 : 4) {
                 if large { ZStack { Cord(stone: e.stone); HStack(spacing: 4) { ForEach(0..<5, id: \.self) { i in Gem(stone: e.stone, lit: i == 2, size: i == 2 ? 58 : 26) } } }.frame(height: 66) }
                 Spacer(minLength: 0)
-                Text(e.verse.t).font(.hafs(size(e.verse.t, large ? 36 : 30))).lineSpacing(large ? 16 : 7).multilineTextAlignment(.center).minimumScaleFactor(0.45).foregroundStyle(.white)
+                Text(e.verse.t).font(.hafs(size(e.verse.t, large ? 36 : 30))).arabic().lineSpacing(large ? 16 : 7).multilineTextAlignment(.center).minimumScaleFactor(0.45).foregroundStyle(.white)
                 Spacer(minLength: 0)
                 Text(e.verse.s).font(.footnote.weight(.medium)).foregroundStyle(e.stone.tint)
             }
@@ -198,7 +198,7 @@ struct VerseWidget: Widget {
         StaticConfiguration(kind: "verse", provider: TextProvider()) { e in
             VerseBody(e: e).night(e.stone, at: UnitPoint(x: 0.5, y: 0.05)).widgetURL(URL(string: e.verse.a.map { "nazm://ayah/\($0)" } ?? "nazm://home"))
         }
-        .configurationDisplayName("آية وذكر").description("آية من المصحف، أو ذكر قصير بالمقاس الصغير. يتبدّل كل ست ساعات.")
+        .configurationDisplayName(tr("آية وذكر")).description(tr("آية من المصحف، أو ذكر قصير بالمقاس الصغير. يتبدّل كل ست ساعات."))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -238,14 +238,14 @@ struct HijriBody: View {
         }
     }
     private func locked(_ m: HijriMonth) -> some View {
-        HStack(spacing: 16) { Gem(stone: .lapis, size: 84); VStack(alignment: .leading, spacing: 4) { Text(verbatim: "\(m.todayNumber) \(m.name)").font(.title3.bold()); Text("الشهر كامل مع نَظْم برو").font(.subheadline).foregroundStyle(.white.opacity(0.66)) }; Spacer(minLength: 0) }.foregroundStyle(.white)
+        HStack(spacing: 16) { Gem(stone: .lapis, size: 84); VStack(alignment: .leading, spacing: 4) { Text(verbatim: "\(m.todayNumber) \(m.name)").font(.title3.bold()); Text(tr("الشهر كامل مع نَظْم برو")).font(.subheadline).foregroundStyle(.white.opacity(0.66)) }; Spacer(minLength: 0) }.foregroundStyle(.white)
     }
     private func month(_ m: HijriMonth) -> some View {
         let large = family == .systemLarge, cells: [HijriMonth.Day?] = Array(repeating: nil, count: m.lead) + m.days.map(Optional.some)
         let rows = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0..<min(cells.count, $0 + 7)]) }
         return VStack(spacing: large ? 6 : 2) {
             HStack { Text(m.name).font(large ? .title3.bold() : .subheadline.bold()).foregroundStyle(.white); Spacer(); Text(m.greg).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.6)) }
-            if large { HStack(spacing: 0) { ForEach(["ح", "ن", "ث", "ر", "خ", "ج", "س"], id: \.self) { Text($0).font(.caption2).foregroundStyle(.white.opacity(0.5)).frame(maxWidth: .infinity) } } }
+            if large { HStack(spacing: 0) { ForEach(0..<7, id: \.self) { Text(verbatim: (Lang.en ? ["S", "M", "T", "W", "T", "F", "S"] : ["ح", "ن", "ث", "ر", "خ", "ج", "س"])[$0]).font(.caption2).foregroundStyle(.white.opacity(0.5)).frame(maxWidth: .infinity) } } }
             ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { i in
@@ -259,14 +259,14 @@ struct HijriBody: View {
                     }
                 }
             }
-            if large, let o = Occasion.upcoming(e.date, .current).first { HStack { Text(o.name).foregroundStyle(.white); Spacer(); Text(o.days == 0 ? "اليوم" : "بعد \(Fmt.days(o.days))").foregroundStyle(Stone.lapis.tint) }.font(.footnote.weight(.semibold)).padding(.top, 4) }
+            if large, let o = Occasion.upcoming(e.date, .current).first { HStack { Text(o.name).foregroundStyle(.white); Spacer(); Text(o.days == 0 ? tr("اليوم") : tr("بعد \(Fmt.days(o.days))")).foregroundStyle(Stone.lapis.tint) }.font(.footnote.weight(.semibold)).padding(.top, 4) }
         }
     }
 }
 struct HijriWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "hijri", provider: HijriProvider()) { e in HijriBody(e: e).night(.lapis, at: UnitPoint(x: 0.5, y: 0.2)).widgetURL(URL(string: "nazm://feature/calendar")) }
-            .configurationDisplayName("التقويم الهجري").description("اليوم الهجري، والشهر كامل بالأيام البيض والمناسبات.")
+            .configurationDisplayName(tr("التقويم الهجري")).description(tr("اليوم الهجري، والشهر كامل بالأيام البيض والمناسبات."))
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -305,7 +305,7 @@ struct BeadProvider: TimelineProvider {
             Fit(w: wide ? 290 : 130, h: wide ? 166 : 148) { VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(Bead.phrases[part]).font(.amiri(wide ? 26 : 19)).foregroundStyle(.white).lineLimit(1)
-                    if wide { Spacer(); Text("من 33").font(.subheadline).foregroundStyle(.white.opacity(0.6)) }
+                    if wide { Spacer(); Text(tr("من 33")).font(.subheadline).foregroundStyle(.white.opacity(0.6)) }
                 }
                 Text("\(inPart)").font(.system(size: wide ? 50 : 46, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(inPart == 33 ? stone.tint : .white).contentTransition(.numericText(value: Double(inPart)))
                 Spacer(minLength: 0)
@@ -325,14 +325,14 @@ struct BeadProvider: TimelineProvider {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity) }.contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityLabel("\(Bead.phrases[part])، \(inPart) من 33")
-        .overlay(alignment: wide ? .bottomTrailing : .topTrailing) { if e.n > 0 { Button(intent: ResetBeads()) { Image(systemName: "arrow.counterclockwise").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.75)).padding(7).background(.black.opacity(0.4), in: Circle()) }.buttonStyle(.plain).accessibilityLabel("تصفير").offset(x: wide ? 6 : 8, y: wide ? 6 : -8) } }
+        .buttonStyle(.plain).accessibilityLabel(tr("\(Bead.phrases[part])، \(inPart) من 33"))
+        .overlay(alignment: wide ? .bottomTrailing : .topTrailing) { if e.n > 0 { Button(intent: ResetBeads()) { Image(systemName: "arrow.counterclockwise").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.75)).padding(7).background(.black.opacity(0.4), in: Circle()) }.buttonStyle(.plain).accessibilityLabel(tr("تصفير")).offset(x: wide ? 6 : 8, y: wide ? 6 : -8) } }
     }
 }
 @available(iOS 17, *) struct BeadWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "beads", provider: BeadProvider()) { e in BeadBody(e: e).night([.turquoise, .amber, .lapis][min(2, max(0, e.n - 1) % 99 / 33)], at: UnitPoint(x: 0.5, y: 0.9)) }
-            .configurationDisplayName("السبحة").description("سبّح من شاشتك: كل ضغطة خرزة، 33 لكل ذكر.")
+            .configurationDisplayName(tr("السبحة")).description(tr("سبّح من شاشتك: كل ضغطة خرزة، 33 لكل ذكر."))
             .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -347,7 +347,7 @@ struct BeadProvider: TimelineProvider {
             HStack(spacing: 16) {
                 Gem(stone: s, size: 58)
                 VStack(alignment: .leading, spacing: 7) {
-                    HStack(alignment: .firstTextBaseline) { Text(c.isStale ? "حان وقت \(c.state.name)" : c.state.name).font(.title3.bold()).foregroundStyle(s.tint); Spacer(); Text(c.attributes.place).font(.footnote).foregroundStyle(.white.opacity(0.6)) }
+                    HStack(alignment: .firstTextBaseline) { Text(c.isStale ? tr("حان وقت \(c.state.name)") : c.state.name).font(.title3.bold()).foregroundStyle(s.tint); Spacer(); Text(c.attributes.place).font(.footnote).foregroundStyle(.white.opacity(0.6)) }
                     if !c.isStale { ProgressView(timerInterval: c.state.from...c.state.to, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() }).tint(s.tint) }
                 }
                 if !c.isStale { Text(timerInterval: Date.now...max(Date.now, c.state.to), countsDown: true).font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.white).multilineTextAlignment(.trailing).frame(width: 112) }

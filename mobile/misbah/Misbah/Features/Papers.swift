@@ -39,9 +39,9 @@ struct TimesView: View {
         ScrollView {
             VStack(spacing: 14) {
                 HStack {
-                    Button { shift -= 1 } label: { Image(systemName: "chevron.backward") }.quietButton().accessibilityLabel("الشهر السابق")
-                    Spacer(); VStack(spacing: 2) { Text(m.name).font(.title3.bold()); Text("\(model.prefs.place.name) · \(m.greg)").font(.footnote).foregroundStyle(.secondary) }; Spacer()
-                    Button { shift += 1 } label: { Image(systemName: "chevron.forward") }.quietButton().accessibilityLabel("الشهر التالي")
+                    Button { shift -= 1 } label: { Image(systemName: "chevron.backward") }.quietButton().accessibilityLabel(tr("الشهر السابق"))
+                    Spacer(); VStack(spacing: 2) { Text(m.name).font(.title3.bold()); Text("\(model.prefs.place.title) · \(m.greg)").font(.footnote).foregroundStyle(.secondary) }; Spacer()
+                    Button { shift += 1 } label: { Image(systemName: "chevron.forward") }.quietButton().accessibilityLabel(tr("الشهر التالي"))
                 }
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow { Text(""); ForEach(Salah.allCases) { s in VStack(spacing: 3) { GemIcon(stone: s.stone, lit: true, size: 30).frame(height: 24); Text(s.name).font(.caption.weight(.semibold)) }.frame(maxWidth: .infinity) } }.padding(.bottom, 8)
@@ -54,7 +54,7 @@ struct TimesView: View {
                     }
                 }
                 .padding(12).panel(26)
-                Button { export(m, rows) } label: { Label("ملف PDF للطباعة", systemImage: "square.and.arrow.up").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
+                Button { export(m, rows) } label: { Label(tr("ملف PDF للطباعة"), systemImage: "square.and.arrow.up").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton()
             }
             .padding(20)
         }
@@ -62,10 +62,10 @@ struct TimesView: View {
         .sheet(item: $doc) { ShareItem($0.url).presentationDetents([.medium, .large]) }
     }
     private func export(_ m: HijriMonth, _ rows: [Row]) {
-        let u = Paper.save("إمساكية \(m.short)") { c in
-            Paper.frame(c, m.name, "\(model.prefs.place.name) · \(m.greg) · \(model.prefs.method.resolved(model.prefs.place.country).name)")
+        let u = Paper.save(tr("إمساكية \(m.short)")) { c in
+            Paper.frame(c, m.name, "\(model.prefs.place.title) · \(m.greg) · \(model.prefs.method.resolved(model.prefs.place.country).name)")
             let x = { (i: Int) -> CGFloat in 505 - CGFloat(i) * 66 }, h = 650 / CGFloat(rows.count + 1)
-            let head = ["اليوم", "الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"]
+            let head = [tr("اليوم"), tr("الفجر"), tr("الشروق"), tr("الظهر"), tr("العصر"), tr("المغرب"), tr("العشاء")]
             for (i, t) in head.enumerated() { Paper.text(t, .systemFont(ofSize: 12, weight: .bold), Paper.theme.line, CGRect(x: x(i) - 20, y: 132, width: 66, height: 18)) }
             for (k, r) in rows.enumerated() {
                 let y = 132 + h * CGFloat(k + 1)
@@ -95,21 +95,21 @@ struct BookletView: View {
                     HStack(spacing: 14) { GemIcon(stone: .agate, lit: on.contains(c.id), size: on.contains(c.id) ? 40 : 28).frame(width: 32, height: 32); Text(c.n).foregroundStyle(.white); Spacer(); Text(Fmt.athkar(c.i.count)).font(.footnote).foregroundStyle(.secondary) }
                 }
                 .accessibilityAddTraits(on.contains(c.id) ? .isSelected : [])
-            } } header: { Text("وش تبي بالكتيّب؟") }.row()
+            } } header: { Text(tr("وش تبي بالكتيّب؟")) }.row()
         }
         .scrollContentBackground(.hidden).background(Backdrop(stone: .agate, center: .top))
-        .safeAreaInset(edge: .bottom) { Button { export() } label: { Label("اطلع ملف PDF", systemImage: "doc.richtext").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().disabled(on.isEmpty).padding(.horizontal, 24).padding(.vertical, 10) }
+        .safeAreaInset(edge: .bottom) { Button { export() } label: { Label(tr("اطلع ملف PDF"), systemImage: "doc.richtext").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity) }.mainButton().disabled(on.isEmpty).padding(.horizontal, 24).padding(.vertical, 10) }
         .sheet(item: $doc) { ShareItem($0.url).presentationDetents([.medium, .large]) }
     }
     private func export() {
         let cats = list.filter { on.contains($0.id) }, l = Library.shared, t = Paper.theme
-        doc = Paper.save("أذكاري") { c in
+        doc = Paper.save(tr("أذكاري")) { c in
             for cat in cats {
                 Paper.frame(c, cat.n, ""); var y: CGFloat = 116
                 for d in cat.i {
                     let quran = d.t == nil, s = d.t ?? (d.q ?? []).compactMap { l.quranPart($0) }.map { p in (p.basmala ? Library.basmala + "\n" : "") + p.verses.map { "\($0.1) ﴿\(Mushaf.arabic($0.0))﴾" }.joined(separator: " ") }.joined(separator: "\n")
                     let f = Paper.font(quran ? QuranFonts.hafs : "Amiri-Regular", 17), a = NSAttributedString(string: s, attributes: [.font: f, .foregroundColor: t.ink, .paragraphStyle: Paper.style(quran ? 9 : 6)])
-                    let foot = [d.note, Fmt.times(d.c)].compactMap { $0 }.joined(separator: " · "), h = ceil(a.boundingRect(with: CGSize(width: 455, height: 4000), options: [.usesLineFragmentOrigin], context: nil).height)
+                    let foot = [d.note.map { tr(data: $0) }, Fmt.times(d.c)].compactMap { $0 }.joined(separator: " · "), h = ceil(a.boundingRect(with: CGSize(width: 455, height: 4000), options: [.usesLineFragmentOrigin], context: nil).height)
                     if y + h + 46 > 800, y > 120 { Paper.frame(c, cat.n, ""); y = 116 }
                     t.plate.withAlphaComponent(0.55).setFill(); UIBezierPath(roundedRect: CGRect(x: 48, y: y, width: 499, height: h + 40), cornerRadius: 14).fill()
                     a.draw(with: CGRect(x: 70, y: y + 10, width: 455, height: h + 4), options: [.usesLineFragmentOrigin], context: nil)

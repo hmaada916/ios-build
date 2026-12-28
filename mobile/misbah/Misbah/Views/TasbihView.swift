@@ -25,11 +25,11 @@ struct TasbihCore: View {
                 .mask(LinearGradient(stops: [.init(color: .clear, location: 0.06), .init(color: .black, location: 0.2), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(current.text).font(.dhikr(current.text.count > 26 ? 25 : 32)).lineSpacing(8).fixedSize(horizontal: false, vertical: true)
+                    Text(current.text).font(.dhikr(current.text.count > 26 ? 25 : 32)).arabic().lineSpacing(8).fixedSize(horizontal: false, vertical: true)
                     Text("\(inRound)").font(.system(size: 104, weight: .semibold, design: .rounded)).monospacedDigit().numberRoll(inRound).lineLimit(1).minimumScaleFactor(0.5)
                         .foregroundStyle(inRound == current.target ? model.stone.tint : .white)
-                    Text("من \(current.target)").font(.title3.weight(.medium)).foregroundStyle(.secondary)
-                    if rounds > 0 { Text(rounds == 1 ? "دورة كاملة" : (rounds == 2 ? "دورتان" : (rounds <= 10 ? "\(rounds) دورات" : "\(rounds) دورة"))).font(.subheadline).foregroundStyle(model.stone.tint) }
+                    Text(tr("من \(current.target)")).font(.title3.weight(.medium)).foregroundStyle(.secondary)
+                    if rounds > 0 { Text(rounds == 1 ? tr("دورة كاملة") : (rounds == 2 ? tr("دورتان") : (rounds <= 10 ? tr("\(rounds) دورات") : tr("\(rounds) دورة")))).font(.subheadline).foregroundStyle(model.stone.tint) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer().frame(width: UIScreen.main.bounds.width * 0.50)
@@ -40,18 +40,18 @@ struct TasbihCore: View {
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 6).onChanged { scene.drag($0.translation) }.onEnded { _ in scene.release() })
         .onTapGesture { scene.tap() }
-        .accessibilityElement(children: .ignore).accessibilityLabel(current.text).accessibilityValue("\(inRound) من \(current.target)").accessibilityAddTraits(.isButton).accessibilityAction { scene.tap() }
+        .accessibilityElement(children: .ignore).accessibilityLabel(current.text).accessibilityValue(tr("\(inRound) من \(current.target)")).accessibilityAddTraits(.isButton).accessibilityAction { scene.tap() }
         .overlay(alignment: .bottomLeading) { mic }
-        .navigationTitle("السبحة").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(tr("السبحة")).navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .solidTabBar()
         .toolbar {
-            ToolbarItem(placement: inside ? .navigationBarTrailing : .navigationBarLeading) { Button { picking = true } label: { Image(systemName: "list.bullet") }.accessibilityLabel("اختر الذكر") }
-            ToolbarItem(placement: .navigationBarTrailing) { Button { confirmReset = true } label: { Image(systemName: "arrow.counterclockwise") }.disabled(count == 0).accessibilityLabel("تصفير") }
+            ToolbarItem(placement: inside ? .navigationBarTrailing : .navigationBarLeading) { Button { picking = true } label: { Image(systemName: "list.bullet") }.accessibilityLabel(tr("اختر الذكر")) }
+            ToolbarItem(placement: .navigationBarTrailing) { Button { confirmReset = true } label: { Image(systemName: "arrow.counterclockwise") }.disabled(count == 0).accessibilityLabel(tr("تصفير")) }
         }
-        .confirmationDialog("تصفير العداد؟", isPresented: $confirmReset, titleVisibility: .visible) { Button("تصفير", role: .destructive) { reset() } }
+        .confirmationDialog(tr("تصفير العداد؟"), isPresented: $confirmReset, titleVisibility: .visible) { Button(tr("تصفير"), role: .destructive) { reset() } }
         .sheet(isPresented: $picking) {
-            PhrasePicker(selected: $phrase) { reset() }.environmentObject(model).environment(\.layoutDirection, .rightToLeft).preferredColorScheme(.dark).tint(model.stone.tint).presentationDetents([.medium, .large])
+            PhrasePicker(selected: $phrase) { reset() }.environmentObject(model).spoken().preferredColorScheme(.dark).tint(model.stone.tint).presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $pay) { NafisView().modifier(SheetLook(dark: true, tint: model.stone.tint)) }
         .onDisappear { if voice.on { voice.stop() } }
@@ -70,7 +70,7 @@ struct TasbihCore: View {
         VStack(alignment: .leading, spacing: 8) {
             if let n = voice.note { Text(n).font(.footnote).foregroundStyle(.secondary).frame(width: 190, alignment: .leading) }
             Button { if nafis.active { voice.toggle(current.text) } else { pay = true } } label: {
-                HStack(spacing: 8) { Image(systemName: voice.on ? "waveform" : "mic.fill").pulsing(voice.on); Text(voice.on ? "أسمعك، سبّح" : "سبّح بصوتك") }.font(.subheadline.weight(.semibold))
+                HStack(spacing: 8) { Image(systemName: voice.on ? "waveform" : "mic.fill").pulsing(voice.on); Text(voice.on ? tr("أسمعك، سبّح") : tr("سبّح بصوتك")) }.font(.subheadline.weight(.semibold))
             }
             .quietButton()
         }
@@ -95,7 +95,7 @@ struct PhrasePicker: View {
                     ForEach(Array(model.prefs.phrases.enumerated()), id: \.element.id) { i, p in
                         Button { selected = i; changed(); dismiss() } label: {
                             HStack {
-                                Text(p.text).font(.dhikr(22)).foregroundStyle(.white)
+                                Text(p.text).font(.dhikr(22)).arabic().foregroundStyle(.white)
                                 Spacer()
                                 Text("\(p.target)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                                 if i == selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
@@ -103,22 +103,22 @@ struct PhrasePicker: View {
                         }
                     }
                     .onDelete { s in if model.prefs.phrases.count > s.count { model.prefs.phrases.remove(atOffsets: s); selected = 0; changed() } }
-                } footer: { Text("سبّحت \(model.totalTasbih) تسبيحة منذ بدأت.") }
+                } footer: { Text(tr("سبّحت \(model.totalTasbih) تسبيحة منذ بدأت.")) }
                 if adding {
-                    Section("ذكر جديد") {
-                        TextField("نص الذكر", text: $text)
-                        Stepper("العدد: \(target)", value: $target, in: 1...1000)
-                        Button("إضافة") {
+                    Section(tr("ذكر جديد")) {
+                        TextField(tr("نص الذكر"), text: $text)
+                        Stepper(tr("العدد: \(target)"), value: $target, in: 1...1000)
+                        Button(tr("إضافة")) {
                             model.prefs.phrases.append(Phrase(text: text.trimmingCharacters(in: .whitespacesAndNewlines), target: target)); text = ""; adding = false
                         }
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
             }
-            .navigationTitle("اختر الذكر").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("اختر الذكر")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } }
-                ToolbarItem(placement: .primaryAction) { Button { withAnimation { adding.toggle() } } label: { Image(systemName: "plus") }.accessibilityLabel("أضف ذكرًا") }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("إغلاق")) { dismiss() } }
+                ToolbarItem(placement: .primaryAction) { Button { withAnimation { adding.toggle() } } label: { Image(systemName: "plus") }.accessibilityLabel(tr("أضف ذكرًا")) }
             }
         }
     }

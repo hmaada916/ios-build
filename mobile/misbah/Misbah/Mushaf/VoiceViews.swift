@@ -30,8 +30,8 @@ struct GemMic: View {
                 if h != hover { hover = h; if h != nil { UISelectionFeedbackGenerator().selectionChanged() } }
             }
             .onEnded { _ in withAnimation(.spring(response: 0.3)) { held = false }; if let h = hover { choose(h) } })
-        .accessibilityElement(children: .ignore).accessibilityLabel(active ? "أوقف \(mode.name)" : mode.name).accessibilityAddTraits(.isButton).accessibilityIdentifier("gem-mic")
-        .accessibilityHint(pick == nil ? "" : "اضغط مطوّلًا لتغيير الوضع").accessibilityAction { tap() }.accessibilityAction(named: "غيّر الوضع") { if pick != nil { open.toggle() } }
+        .accessibilityElement(children: .ignore).accessibilityLabel(active ? tr("أوقف \(mode.name)") : mode.name).accessibilityAddTraits(.isButton).accessibilityIdentifier("gem-mic")
+        .accessibilityHint(pick == nil ? "" : tr("اضغط مطوّلًا لتغيير الوضع")).accessibilityAction { tap() }.accessibilityAction(named: tr("غيّر الوضع")) { if pick != nil { open.toggle() } }
         .overlay(alignment: .bottom) { if open { picker.offset(y: -size - 14).transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity)) } }
         .animation(.easeOut(duration: 0.12), value: kick)
         .onChange(of: beat) { _ in kick = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.13) { kick = false } }
@@ -52,7 +52,7 @@ struct GemMic: View {
                     }
                     .frame(width: slot, height: 88).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityLabel("وضع \(m.name)").accessibilityAddTraits(on ? .isSelected : [])
+                .buttonStyle(.plain).accessibilityLabel(tr("وضع \(m.name)")).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .glassPanel(30).fixedSize()
@@ -78,16 +78,16 @@ struct HaltCard: View {
         VStack(spacing: 12) {
             HStack(spacing: 8) {
                 Circle().fill(Stone.agate.tint).frame(width: 9, height: 9).shadow(color: Stone.agate.tint, radius: 6)
-                Text(spot.times > 1 ? "لسى، \(spot.hit.kind.title)" : spot.hit.kind.title).font(.headline)
+                Text(spot.times > 1 ? tr("لسى، \(spot.hit.kind.title)") : spot.hit.kind.title).font(.headline)
                 Spacer(minLength: 8)
                 Text(m.name(a)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             }
-            Text(wordsText(lo..<hi) { w in w == spot.word || (gap && w > spot.word) ? Color(uiColor: PageLook.red) : ink.opacity(0.5) }).font(.mushaf(30)).lineLimit(1).minimumScaleFactor(0.55).frame(maxWidth: .infinity)
-            Text("ارجع لها واقرأها صح، ونكمّل معك.").font(.subheadline).foregroundStyle(.secondary)
+            Text(wordsText(lo..<hi) { w in w == spot.word || (gap && w > spot.word) ? Color(uiColor: PageLook.red) : ink.opacity(0.5) }).font(.mushaf(30)).arabic().lineLimit(1).minimumScaleFactor(0.55).frame(maxWidth: .infinity)
+            Text(tr("ارجع لها واقرأها صح، ونكمّل معك.")).font(.subheadline).foregroundStyle(.secondary)
             HStack(spacing: 8) {
-                Button { listener.say() } label: { Label("اسمعها", systemImage: listener.saying ? "waveform" : "play.fill") }.disabled(listener.saying)
-                Button("قريتها صح") { listener.pass(right: true) }
-                Button("كمّل") { listener.pass(right: false) }
+                Button { listener.say() } label: { Label(tr("اسمعها"), systemImage: listener.saying ? "waveform" : "play.fill") }.disabled(listener.saying)
+                Button(tr("قريتها صح")) { listener.pass(right: true) }
+                Button(tr("كمّل")) { listener.pass(right: false) }
             }
             .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8).quietButton()
         }
@@ -125,10 +125,10 @@ struct CoachCards: View {
     @State private var i = 0
     @State private var pull: CGFloat = 0
     private let cards: [(Stone, String, String, String)] = [
-        (.turquoise, "mic.fill", "خرزة الصوت", "اضغطها يبدأ الوضع اللي عليها، واضغطها مطوّلًا تتنقل بين استمع وسمّع واختبر."),
-        (.lapis, "waveform", "سمّع", "اقرأ والمصحف يتابعك كلمة كلمة. إذا غلطت يوقفك عندها وينبّهك، وإذا صححتها يكمّل معك."),
-        (.amber, "questionmark", "اختبر", "يعطيك آية وتكمّل بعدها من حفظك، ويصحح لك بصوتك أو بنفسك."),
-        (.agate, "checklist", "أخطائي", "كل كلمة غلطت فيها تنحفظ لك، ونرجّع لك الصفحات بالوقت اللي قربت تنساها فيه."),
+        (.turquoise, "mic.fill", tr("خرزة الصوت"), tr("اضغطها يبدأ الوضع اللي عليها، واضغطها مطوّلًا تتنقل بين استمع وسمّع واختبر.")),
+        (.lapis, "waveform", tr("سمّع"), tr("اقرأ والمصحف يتابعك كلمة كلمة. إذا غلطت يوقفك عندها وينبّهك، وإذا صححتها يكمّل معك.")),
+        (.amber, "questionmark", tr("اختبر"), tr("يعطيك آية وتكمّل بعدها من حفظك، ويصحح لك بصوتك أو بنفسك.")),
+        (.agate, "checklist", tr("أخطائي"), tr("كل كلمة غلطت فيها تنحفظ لك، ونرجّع لك الصفحات بالوقت اللي قربت تنساها فيه.")),
     ]
     var body: some View {
         let c = cards[i]
@@ -141,9 +141,9 @@ struct CoachCards: View {
             }
             Text(c.3).font(.body).lineSpacing(4).foregroundStyle(.white.opacity(0.88)).fixedSize(horizontal: false, vertical: true)
             HStack {
-                if i > 0 { Button("السابق") { go(-1) }.foregroundStyle(.secondary) } else { Button("تخطي", action: done).foregroundStyle(.secondary) }
+                if i > 0 { Button(tr("السابق")) { go(-1) }.foregroundStyle(.secondary) } else { Button(tr("تخطي"), action: done).foregroundStyle(.secondary) }
                 Spacer()
-                Button { i == cards.count - 1 ? done() : go(1) } label: { Text(i == cards.count - 1 ? "ابدأ" : "التالي").font(.headline).foregroundStyle(.black).padding(.horizontal, 10) }.mainButton()
+                Button { i == cards.count - 1 ? done() : go(1) } label: { Text(i == cards.count - 1 ? tr("ابدأ") : tr("التالي")).font(.headline).foregroundStyle(.black).padding(.horizontal, 10) }.mainButton()
             }
             .padding(.top, 2)
         }
@@ -173,14 +173,14 @@ struct ScoreRing: View {
         GemView(scene: ring).contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 4).onChanged { ring.drag($0.translation.width) }.onEnded { ring.release($0.predictedEndTranslation.width - $0.translation.width, back: false) })
             .onAppear { ring.idle = 0.18; ring.fill(0, animated: false); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { ring.fill(Self.beads(score)) } }
-            .accessibilityElement().accessibilityLabel("الإتقان").accessibilityValue("\(Self.beads(score)) من 5")
+            .accessibilityElement().accessibilityLabel(tr("الإتقان")).accessibilityValue(tr("\(Self.beads(score)) من 5"))
     }
 }
 struct RecitalStats: View {
     let r: Recital
     var body: some View {
         HStack(spacing: 10) {
-            stat("\(r.words.count)", "كلمة"); stat("\(Int((r.score * 100).rounded(.down)))%", "إتقان"); stat(String(format: "%d:%02d", r.seconds / 60, r.seconds % 60), "الوقت")
+            stat("\(r.words.count)", tr("كلمة")); stat("\(Int((r.score * 100).rounded(.down)))%", tr("إتقان")); stat(String(format: "%d:%02d", r.seconds / 60, r.seconds % 60), tr("الوقت"))
         }
     }
     private func stat(_ v: String, _ t: String) -> some View {
@@ -197,11 +197,11 @@ struct SlipRow: View {
         let m = Mushaf.shared, a = m.ayah(ofWord: word), r = m.words(ofAyah: a), lo = max(r.lowerBound, word - 2), hi = min(r.upperBound, word + 3)
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 5) {
-                Text(wordsText(lo..<hi) { $0 == word ? hit.color : Color.primary.opacity(0.55) }).font(.mushaf(23)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(wordsText(lo..<hi) { $0 == word ? hit.color : Color.primary.opacity(0.55) }).font(.mushaf(23)).arabic().lineLimit(1).minimumScaleFactor(0.6)
                 Text(verbatim: "\(hit.name)" + (count > 1 ? " · \(Fmt.times(count))" : "") + " · \(m.name(a))").font(.footnote).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 0)
-            Button { Reciter.shared.play(from: a, range: a...a, times: 1) } label: { Image(systemName: "play.fill").font(.body).frame(width: 42, height: 42).background(.tint.opacity(0.16), in: Circle()) }.buttonStyle(.plain).foregroundStyle(.tint).accessibilityLabel("اسمعها صح")
+            Button { Reciter.shared.play(from: a, range: a...a, times: 1) } label: { Image(systemName: "play.fill").font(.body).frame(width: 42, height: 42).background(.tint.opacity(0.16), in: Circle()) }.buttonStyle(.plain).foregroundStyle(.tint).accessibilityLabel(tr("اسمعها صح"))
         }
     }
 }
@@ -229,17 +229,17 @@ struct SessionSheet: View {
             VStack(spacing: 18) {
                 ScoreRing(score: r.score).frame(height: 190).padding(.bottom, -14)
                 VStack(spacing: 4) {
-                    Text(r.bad == 0 ? "ما شاء الله، بدون أخطاء" : (r.bad == 1 ? "كلمة وحدة تحتاج مراجعة" : (r.bad == 2 ? "كلمتين تحتاج مراجعة" : "\(r.bad) \(r.bad <= 10 ? "كلمات" : "كلمة") تحتاج مراجعة"))).font(.title2.bold()).multilineTextAlignment(.center)
-                    if let a = w.first, let z = w.last { Text(verbatim: m.page(ofWord: a) == m.page(ofWord: z) ? "\(m.name(m.ayah(ofWord: a))) · صفحة \(m.page(ofWord: a))" : "من صفحة \(m.page(ofWord: a)) إلى \(m.page(ofWord: z))").font(.subheadline).foregroundStyle(.secondary) }
+                    Text(r.bad == 0 ? tr("ما شاء الله، بدون أخطاء") : (r.bad == 1 ? tr("كلمة وحدة تحتاج مراجعة") : (r.bad == 2 ? tr("كلمتين تحتاج مراجعة") : tr("\(r.bad) \(r.bad <= 10 ? tr("كلمات") : tr("كلمة")) تحتاج مراجعة")))).font(.title2.bold()).multilineTextAlignment(.center)
+                    if let a = w.first, let z = w.last { Text(verbatim: m.page(ofWord: a) == m.page(ofWord: z) ? tr("\(m.name(m.ayah(ofWord: a))) · صفحة \(m.page(ofWord: a))") : tr("من صفحة \(m.page(ofWord: a)) إلى \(m.page(ofWord: z))")).font(.subheadline).foregroundStyle(.secondary) }
                 }
                 RecitalStats(r: r)
                 if let v = PlanStore.shared.verdict, v.id == r.began { VerdictCard(v: v.v) }
                 if !l.isEmpty { VStack(spacing: 16) { ForEach(l, id: \.key) { SlipRow(word: $0.key, hit: $0.value) } }.padding(18).panel() }
-                if l.contains(where: { $0.value.kind == .tajweed }) { Text("ملاحظات النطق للتدريب، وما تغني عن القراءة على شيخ.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+                if l.contains(where: { $0.value.kind == .tajweed }) { Text(tr("ملاحظات النطق للتدريب، وما تغني عن القراءة على شيخ.")).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
                 if Nafis.shared.active { ShareReport(kind: .take(r)) }
                 HStack(spacing: 12) {
-                    Button { dismiss(); again() } label: { Label("سمّع مرة ثانية", systemImage: "arrow.counterclockwise").font(.headline) }.quietButton()
-                    Button { dismiss() } label: { Text("تم").font(.headline).padding(.horizontal, 18) }.quietButton()
+                    Button { dismiss(); again() } label: { Label(tr("سمّع مرة ثانية"), systemImage: "arrow.counterclockwise").font(.headline) }.quietButton()
+                    Button { dismiss() } label: { Text(tr("تم")).font(.headline).padding(.horizontal, 18) }.quietButton()
                 }
                 .padding(.top, 4)
             }
@@ -271,23 +271,23 @@ struct FindView: View {
                     }
                     .frame(height: 230)
                 }
-                .buttonStyle(Press()).accessibilityLabel(on ? "أوقف" : "ابدأ").accessibilityIdentifier("find-gem")
+                .buttonStyle(Press()).accessibilityLabel(on ? tr("أوقف") : tr("ابدأ")).accessibilityIdentifier("find-gem")
                 VStack(spacing: 6) {
                     switch listener.state {
-                    case .loading(let f) where on: Text(f > 0 && f < 1 ? "نجهّز السمع \(Int(f * 100))%" : "نجهّز السمع").font(.title3.bold()); ProgressView(value: f).frame(width: 150)
-                    case .failed(let t) where on: Text(t).font(.headline).multilineTextAlignment(.center); Button("جرّب مرة ثانية") { listener.retry() }.quietButton()
+                    case .loading(let f) where on: Text(f > 0 && f < 1 ? tr("نجهّز السمع \(Int(f * 100))%") : tr("نجهّز السمع")).font(.title3.bold()); ProgressView(value: f).frame(width: 150)
+                    case .failed(let t) where on: Text(t).font(.headline).multilineTextAlignment(.center); Button(tr("جرّب مرة ثانية")) { listener.retry() }.quietButton()
                     default:
-                        Text(on ? (found.isEmpty ? "نسمعك، كمّل" : "لقيناها") : "اقرأ أي آية، أو قرّب الجوال من القارئ").font(.title3.bold()).multilineTextAlignment(.center)
-                        Text("السمع كله على جهازك، وصوتك ما يطلع منه.").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text(on ? (found.isEmpty ? tr("نسمعك، كمّل") : tr("لقيناها")) : tr("اقرأ أي آية، أو قرّب الجوال من القارئ")).font(.title3.bold()).multilineTextAlignment(.center)
+                        Text(tr("السمع كله على جهازك، وصوتك ما يطلع منه.")).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                 }
                 ForEach(found, id: \.self) { a in
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(Mushaf.shared.text(a)).font(.mushaf(24)).lineSpacing(12).lineLimit(5).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(Mushaf.shared.text(a)).font(.mushaf(24)).arabic().lineSpacing(12).lineLimit(5).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                         HStack {
-                            Text(verbatim: "\(Mushaf.shared.name(a)) · صفحة \(Mushaf.shared.page(ofAyah: a))").font(.subheadline).foregroundStyle(.secondary)
+                            Text(verbatim: tr("\(Mushaf.shared.name(a)) · صفحة \(Mushaf.shared.page(ofAyah: a))")).font(.subheadline).foregroundStyle(.secondary)
                             Spacer()
-                            Button { listener.stop(save: false); if let open { open(a) } else { model.read(ayah: a) } } label: { Label("افتحها", systemImage: "book.fill").font(.subheadline.weight(.semibold)) }.quietButton()
+                            Button { listener.stop(save: false); if let open { open(a) } else { model.read(ayah: a) } } label: { Label(tr("افتحها"), systemImage: "book.fill").font(.subheadline.weight(.semibold)) }.quietButton()
                         }
                     }
                     .padding(18).panel().transition(.move(edge: .bottom).combined(with: .opacity)).accessibilityIdentifier("found")

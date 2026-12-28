@@ -38,7 +38,7 @@ struct TodayView: View {
             .background(Backdrop(stone: shown.stone))
             .toolbar {
                 ToolbarItem(placement: .principal) { NameMark(size: 27, tint: model.stone.tint).accessibilityAddTraits(.isHeader) }
-                ToolbarItem(placement: .navigationBarTrailing) { Button { settings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("الإعدادات") }
+                ToolbarItem(placement: .navigationBarTrailing) { Button { settings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel(tr("الإعدادات")) }
             }
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $hub) { FeatureHub() }
@@ -78,7 +78,7 @@ struct TodayView: View {
                     .onEnded { v in scene.release(v.predictedEndTranslation.width); goBack() })
                 .onTapGesture { p in scene.tap(p.x); goBack() }
                 .accessibilityElement()
-                .accessibilityLabel("صلوات اليوم")
+                .accessibilityLabel(tr("صلوات اليوم"))
                 .accessibilityValue(Text(verbatim: "\(shown.name) \(timeText(shown))"))
                 .accessibilityAdjustableAction { d in
                     let i = max(0, min(4, shown.rawValue + (d == .increment ? 1 : -1))); scene.select(i); shown = Salah(rawValue: i)!
@@ -92,14 +92,14 @@ struct TodayView: View {
                     }
                     if shown == m.current || shown == m.next {
                         HStack(spacing: 5) {
-                            Text("\(m.next.name) بعد")
+                            Text(tr("\(m.next.name) بعد"))
                             if AppModel.fixedNow == nil { Text(m.nextTime, style: .timer).monospacedDigit().environment(\.locale, Locale(identifier: "en")) }
                             else { Text(verbatim: Fmt.span(m.nextTime.timeIntervalSince(m.now))).monospacedDigit() }
                         }
                         .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                     } else {
 let left = m.today[shown].timeIntervalSince(m.now)
-                        Text(left > 0 ? "باقي \(String(Fmt.span(left).dropLast(3)))" : "مضى وقتها").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                        Text(left > 0 ? tr("باقي \(String(Fmt.span(left).dropLast(3)))") : tr("مضى وقتها")).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                     }
                 }
                 .animation(.easeOut(duration: 0.18), value: shown)
@@ -107,7 +107,7 @@ let left = m.today[shown].timeIntervalSince(m.now)
                 HStack(spacing: 6) {
                     Text(verbatim: "\(Fmt.weekday(m.now, model.prefs.place.timeZone))، \(Fmt.hijri(m.now, model.prefs.place.timeZone))")
                     Text("·")
-                    Text(model.prefs.place.name)
+                    Text(model.prefs.place.title)
                 }
                 .font(.footnote).foregroundStyle(.secondary).padding(.top, 14)
             }
@@ -121,13 +121,13 @@ let left = m.today[shown].timeIntervalSince(m.now)
 
     private var placeCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("المواقيت الحين لمدينة \(model.prefs.place.name)").font(.headline)
+            Text(tr("المواقيت الحين لمدينة \(model.prefs.place.title)")).font(.headline)
             if let n = model.locationNote { Text(n).font(.footnote).foregroundStyle(.secondary) }
             HStack {
-                Button { model.locate() } label: { if model.locating { ProgressView() } else { Label("استخدم موقعي", systemImage: "location.fill") } }.quietButton()
+                Button { model.locate() } label: { if model.locating { ProgressView() } else { Label(tr("استخدم موقعي"), systemImage: "location.fill") } }.quietButton()
                 Menu {
-                    ForEach(Place.cities, id: \.self) { p in Button(p.name) { model.prefs.place = p; model.prefs.placeChosen = true } }
-                } label: { Text("اختر مدينة") }.quietButton()
+                    ForEach(Place.cities, id: \.self) { p in Button(p.title) { model.prefs.place = p; model.prefs.placeChosen = true } }
+                } label: { Text(tr("اختر مدينة")) }.quietButton()
             }
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).panel()
@@ -139,7 +139,7 @@ let left = m.today[shown].timeIntervalSince(m.now)
             Button { model.openCategory = c } label: {
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(done ? "تم وردك" : "وردك الآن").font(.subheadline.weight(.medium)).foregroundStyle(model.stone.tint)
+                        Text(done ? tr("تم وردك") : tr("وردك الآن")).font(.subheadline.weight(.medium)).foregroundStyle(model.stone.tint)
                         Text(c.n).font(.title.bold()).foregroundStyle(.white)
                         Text(Fmt.athkar(c.i.count)).font(.subheadline).foregroundStyle(.secondary)
                     }
@@ -156,7 +156,7 @@ let left = m.today[shown].timeIntervalSince(m.now)
 
     private var dayStones: some View {
         HStack(alignment: .top, spacing: 0) {
-            ForEach([("morning", "الصباح", Stone.amber), ("evening", "المساء", .agate), ("h25", "بعد الصلاة", .turquoise), ("h28", "النوم", .lapis), ("h1", "الاستيقاظ", .moon)], id: \.0) { id, name, st in
+            ForEach([("morning", tr("الصباح"), Stone.amber), ("evening", tr("المساء"), .agate), ("h25", tr("بعد الصلاة"), .turquoise), ("h28", tr("النوم"), .lapis), ("h1", tr("الاستيقاظ"), .moon)], id: \.0) { id, name, st in
                 Button { model.openCategory = Library.shared.category(id) } label: {
                     VStack(spacing: 4) {
                         GemIcon(stone: st, lit: model.today.done.contains(id), size: model.today.done.contains(id) ? 70 : 54).frame(width: 60, height: 60)
@@ -165,7 +165,7 @@ let left = m.today[shown].timeIntervalSince(m.now)
                     .frame(maxWidth: .infinity).contentShape(Rectangle())
                 }
                 .buttonStyle(Press())
-                .accessibilityLabel("أذكار \(name)\(model.today.done.contains(id) ? "، مكتملة" : "")")
+                .accessibilityLabel(tr("أذكار \(name)\(model.today.done.contains(id) ? tr("، مكتملة") : "")"))
             }
         }
     }
@@ -173,7 +173,7 @@ let left = m.today[shown].timeIntervalSince(m.now)
     /// خزانة الأحجار: ثمان ميزات تختارها أنت، والباقي ورا «الكل»
     private var box: some View {
         VStack(spacing: 18) {
-            HStack(alignment: .firstTextBaseline) { Text("خزانة الأحجار").font(.title3.bold()).accessibilityAddTraits(.isHeader); Spacer(); Button("كل الميزات") { hub = true }.font(.subheadline.weight(.medium)) }
+            HStack(alignment: .firstTextBaseline) { Text(tr("خزانة الأحجار")).font(.title3.bold()).accessibilityAddTraits(.isHeader); Spacer(); Button(tr("كل الميزات")) { hub = true }.font(.subheadline.weight(.medium)) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4), spacing: 18) { ForEach(model.prefs.home) { FeatureGem(feature: $0) } }
         }
     }
@@ -188,8 +188,8 @@ let left = m.today[shown].timeIntervalSince(m.now)
                 }
                 .frame(width: 54, height: 54)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(r == nil ? "تابع قراءتك" : "ورد الختمة اليوم").font(.headline).foregroundStyle(.white)
-                    Text(verbatim: r.map { "من صفحة \($0.lowerBound) إلى \($0.upperBound)" } ?? "سورة \(m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].name)، صفحة \(p)").font(.subheadline).foregroundStyle(.secondary)
+                    Text(r == nil ? tr("تابع قراءتك") : tr("ورد الختمة اليوم")).font(.headline).foregroundStyle(.white)
+                    Text(verbatim: r.map { tr("من صفحة \($0.lowerBound) إلى \($0.upperBound)") } ?? tr("سورة \(m.surahs[m.place(m.ayahs(onPage: p).lowerBound).surah - 1].name)، صفحة \(p)")).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
@@ -200,15 +200,15 @@ let left = m.today[shown].timeIntervalSince(m.now)
     @ViewBuilder private var verse: some View {
         let v = Daily.shared.ayah(model.now)
         VStack(spacing: 16) {
-            Text("آية اليوم").font(.subheadline.weight(.medium)).foregroundStyle(model.stone.tint)
-            Text(v.t).font(.mushaf(25)).lineSpacing(14).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Text(tr("آية اليوم")).font(.subheadline.weight(.medium)).foregroundStyle(model.stone.tint)
+            Text(v.t).font(.mushaf(25)).arabic().lineSpacing(14).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             Text(v.s).font(.footnote).foregroundStyle(.secondary)
             HStack(spacing: 10) {
                 if let a = v.a {
-                    Button { model.read(ayah: a) } label: { Label("تفسيرها", systemImage: "book") }.quietButton()
-                    Button { model.read(ayah: a, play: true) } label: { Label("استمع", systemImage: "play.fill") }.quietButton()
+                    Button { model.read(ayah: a) } label: { Label(tr("تفسيرها"), systemImage: "book") }.quietButton()
+                    Button { model.read(ayah: a, play: true) } label: { Label(tr("استمع"), systemImage: "play.fill") }.quietButton()
                 }
-                Button { card = .verse(v) } label: { Label("بطاقة", systemImage: "photo") }.quietButton()
+                Button { card = .verse(v) } label: { Label(tr("بطاقة"), systemImage: "photo") }.quietButton()
             }
             .font(.subheadline).labelStyle(.titleAndIcon)
         }
@@ -219,24 +219,24 @@ let left = m.today[shown].timeIntervalSince(m.now)
     private var week: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("مداومتك").font(.title3.bold())
+                Text(tr("مداومتك")).font(.title3.bold())
                 Spacer()
-                Text(model.streak > 0 ? "\(Fmt.days(model.streak)) متواصلة" : "ابدأ اليوم").font(.subheadline).foregroundStyle(model.stone.tint)
+                Text(model.streak > 0 ? tr("\(Fmt.days(model.streak)) متواصلة") : tr("ابدأ اليوم")).font(.subheadline).foregroundStyle(model.stone.tint)
             }
             HStack(spacing: 0) {
                 ForEach((0..<7).reversed(), id: \.self) { i in
                     let d = model.day(i), on = AppModel.full(d.1)
                     VStack(spacing: 2) {
                         GemIcon(stone: model.stone, lit: on, size: on ? 46 : 34).frame(width: 40, height: 44).opacity(on ? 1 : 0.45)
-                        Text(i == 0 ? "اليوم" : Fmt.weekday(d.0, model.prefs.place.timeZone).replacingOccurrences(of: "ال", with: "")).font(.caption2).foregroundStyle(i == 0 ? .primary : .secondary).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(i == 0 ? tr("اليوم") : Fmt.shortWeekday(d.0, model.prefs.place.timeZone)).font(.caption2).foregroundStyle(i == 0 ? .primary : .secondary).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(Fmt.weekday(d.0, model.prefs.place.timeZone))\(on ? "، مكتمل" : "")")
+                    .accessibilityLabel("\(Fmt.weekday(d.0, model.prefs.place.timeZone))\(on ? tr("، مكتمل") : "")")
                 }
             }
             .background(alignment: .center) { Capsule().fill(model.stone.tint.opacity(0.22)).frame(height: 1.5).padding(.horizontal, 24).offset(y: -8) }
-            Text("تنوّر خرزة اليوم إذا ختمت أذكار الصباح أو المساء.").font(.footnote).foregroundStyle(.secondary)
+            Text(tr("تنوّر خرزة اليوم إذا ختمت أذكار الصباح أو المساء.")).font(.footnote).foregroundStyle(.secondary)
         }
         .padding(20).panel()
     }

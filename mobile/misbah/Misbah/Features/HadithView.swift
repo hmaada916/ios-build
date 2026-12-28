@@ -5,7 +5,7 @@ import Speech
 /// الأحاديث: ثلاث كتب، وبحث يفهم كلامك
 struct HadithView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var q = RootView.shot == "hadith-search" ? "ضايق صدري" : ""
+    @State private var q = RootView.shot == "hadith-search" ? (Lang.en ? "I feel sad" : "ضايق صدري") : ""
     @State private var open: Reading?
     @State private var ear = false
     private let h = Hadith.shared
@@ -14,7 +14,7 @@ struct HadithView: View {
     var body: some View {
         List {
             if !q.trimmingCharacters(in: .whitespaces).isEmpty { FoundHadith(q: q) { open = $0 } } else {
-                if let r = today { Section { Button { open = Reading(list: h.chapter(r.book, r.chapter), at: r.item) } label: { VStack(alignment: .leading, spacing: 10) { Text("حديث اليوم").font(.subheadline.weight(.medium)).foregroundStyle(.tint); Text(h.text(r)).font(.dhikr(21)).lineSpacing(8).lineLimit(6).foregroundStyle(.white).arabic(); Text(tr(data: h.books[r.book].n)).font(.footnote).foregroundStyle(.secondary) }.padding(.vertical, 6) } }.row() }
+                if let r = today { Section { Button { open = Reading(list: h.chapter(r.book, r.chapter), at: r.item) } label: { VStack(alignment: .leading, spacing: 10) { Text(tr("حديث اليوم")).font(.subheadline.weight(.medium)).foregroundStyle(.tint); Text(h.text(r)).font(.dhikr(21)).lineSpacing(8).lineLimit(6).foregroundStyle(.white).arabic(); Text(tr(data: h.books[r.book].n)).font(.footnote).foregroundStyle(.secondary) }.padding(.vertical, 6) } }.row() }
                 Section {
                     ForEach(Array(h.books.enumerated()), id: \.element.id) { b, x in
                         NavigationLink { HadithBookView(book: b) { open = $0 } } label: {
@@ -24,12 +24,12 @@ struct HadithView: View {
                 }
                 .row()
                 let saved = model.prefs.hadith.compactMap { h.ref($0) }
-                if !saved.isEmpty { Section("المحفوظ") { ForEach(Array(saved.enumerated()), id: \.element) { i, r in HadithRow(r: r) { open = Reading(list: saved, at: i) } } }.row() }
+                if !saved.isEmpty { Section(tr("المحفوظ")) { ForEach(Array(saved.enumerated()), id: \.element) { i, r in HadithRow(r: r) { open = Reading(list: saved, at: i) } } }.row() }
             }
         }
         .scrollContentBackground(.hidden).background(Backdrop(stone: .agate, center: .top))
-        .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "اكتب اللي بخاطرك، مثل: ضايق صدري")
-        .toolbar { ToolbarItem(placement: .primaryAction) { Button { ear = true } label: { Image(systemName: "mic.fill") }.accessibilityLabel("ابحث بصوتك") } }
+        .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("اكتب اللي بخاطرك، مثل: ضايق صدري"))
+        .toolbar { ToolbarItem(placement: .primaryAction) { Button { ear = true } label: { Image(systemName: "mic.fill") }.accessibilityLabel(tr("ابحث بصوتك")) } }
         .sheet(isPresented: $ear) { VoiceSearch { q = $0 }.modifier(SheetLook(dark: true, tint: Stone.agate.tint)).presentationDetents([.medium]) }
         .sheet(item: $open) { HadithReader(list: $0.list, at: $0.at).modifier(SheetLook(dark: true, tint: Stone.agate.tint)) }
         .onAppear { if RootView.shot == "hadith-read" { open = Reading(list: h.chapter(0, 0), at: 12) } }
@@ -68,9 +68,9 @@ struct FoundHadith: View {
     @State private var done = ""
     var body: some View {
         Group {
-            if !exact.isEmpty { Section("أحاديث فيها كلامك") { rows(few ? Array(exact.prefix(4)) : exact, exact) }.row() }
-            if !close.isEmpty { Section("أحاديث قريبة من معناه") { rows(few ? Array(close.prefix(5)) : close, close) }.row() }
-            if exact.isEmpty, close.isEmpty, !few { Text(done == q ? "ما لقينا «\(q)». جرّب تكتبها بكلام ثاني." : " ").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear) }
+            if !exact.isEmpty { Section(tr("أحاديث فيها كلامك")) { rows(few ? Array(exact.prefix(4)) : exact, exact) }.row() }
+            if !close.isEmpty { Section(tr("أحاديث قريبة من معناه")) { rows(few ? Array(close.prefix(5)) : close, close) }.row() }
+            if exact.isEmpty, close.isEmpty, !few { Text(done == q ? tr("ما لقينا «\(q)». جرّب تكتبها بكلام ثاني.") : " ").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear) }
         }
         .task(id: q) {
             let t = q; try? await Task.sleep(nanoseconds: 220_000_000); guard !Task.isCancelled else { return }
@@ -106,16 +106,16 @@ struct HadithReader: View {
                 .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) * 1.6 { pull = v.translation.width * 0.5 } }
                 .onEnded { v in let w = v.predictedEndTranslation.width; if abs(pull) > 40 || (abs(w) > 160 && abs(pull) > 12) { step(w * Lang.flow > 0 ? 1 : -1) } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { pull = 0 } } })
             .background(Backdrop(stone: .agate, center: .top))
-            .navigationTitle("\(at + 1) من \(list.count)").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("\(at + 1) من \(list.count)")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("إغلاق") }
+                ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(tr("إغلاق")) }
                 ToolbarItemGroup(placement: .primaryAction) {
-                    Button { if let i = model.prefs.hadith.firstIndex(of: key) { model.prefs.hadith.remove(at: i) } else { model.prefs.hadith.insert(key, at: 0); Feel.shared.bead(model.prefs) } } label: { Image(systemName: model.prefs.hadith.contains(key) ? "bookmark.fill" : "bookmark") }.accessibilityLabel("احفظ الحديث")
+                    Button { if let i = model.prefs.hadith.firstIndex(of: key) { model.prefs.hadith.remove(at: i) } else { model.prefs.hadith.insert(key, at: 0); Feel.shared.bead(model.prefs) } } label: { Image(systemName: model.prefs.hadith.contains(key) ? "bookmark.fill" : "bookmark") }.accessibilityLabel(tr("احفظ الحديث"))
                     Menu {
-                        Button { share = Hadith.shared.text(r) + "\n\n" + Hadith.shared.source(r) } label: { Label("مشاركة", systemImage: "square.and.arrow.up") }
-                        Button { UIPasteboard.general.string = Hadith.shared.text(r) } label: { Label("نسخ", systemImage: "doc.on.doc") }
-                        Button { card = .text(Hadith.shared.text(r), Hadith.shared.source(r), false) } label: { Label("بطاقة صورة", systemImage: "photo") }
-                    } label: { Image(systemName: "ellipsis") }.accessibilityLabel("خيارات")
+                        Button { share = Hadith.shared.text(r) + "\n\n" + Hadith.shared.source(r) } label: { Label(tr("مشاركة"), systemImage: "square.and.arrow.up") }
+                        Button { UIPasteboard.general.string = Hadith.shared.text(r) } label: { Label(tr("نسخ"), systemImage: "doc.on.doc") }
+                        Button { card = .text(Hadith.shared.text(r), Hadith.shared.source(r), false) } label: { Label(tr("بطاقة صورة"), systemImage: "photo") }
+                    } label: { Image(systemName: "ellipsis") }.accessibilityLabel(tr("خيارات"))
                 }
             }
         }
@@ -179,9 +179,9 @@ struct VoiceSearch: View {
     var body: some View {
         VStack(spacing: 14) {
             GemView(scene: scene).frame(height: 220).contentShape(Rectangle()).onTapGesture { if ear.on { ear.finish() } else { Task { await ear.start() } } }
-                .scaleEffect(1 + ear.level * 0.22).animation(.easeOut(duration: 0.12), value: ear.level).accessibilityLabel("ابحث بصوتك").accessibilityAddTraits(.isButton)
+                .scaleEffect(1 + ear.level * 0.22).animation(.easeOut(duration: 0.12), value: ear.level).accessibilityLabel(tr("ابحث بصوتك")).accessibilityAddTraits(.isButton)
             Text(verbatim: ear.text.isEmpty ? (ear.note ?? tr("قل اللي بخاطرك")) : ear.text).font(.title2.weight(.semibold)).multilineTextAlignment(.center).frame(minHeight: 60)
-            if ear.text.isEmpty, ear.note == nil { Text("مثل: «ما أقدر أنام» أو «علي ديون»").font(.subheadline).foregroundStyle(.secondary) }
+            if ear.text.isEmpty, ear.note == nil { Text(tr("مثل: «ما أقدر أنام» أو «علي ديون»")).font(.subheadline).foregroundStyle(.secondary) }
         }
         .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Backdrop(stone: .agate, center: .center))
         .onAppear { ear.done = { found($0); dismiss() }; if RootView.shot == nil { Task { await ear.start() } } }

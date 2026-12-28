@@ -108,7 +108,7 @@ final class PageCanvas: UIView {
         let m = Mushaf.shared, a = m.ayahs(onPage: l.page), W = l.size.width, k = W / 393
         let f = UIFont.systemFont(ofSize: 12.5 * k, weight: .medium), at: [NSAttributedString.Key: Any] = [.font: f, .foregroundColor: t.mut]
         // السورة اللي تبدأ بالصفحة أو المستمرة فيها
-        let name = m.surahs[m.place(a.lowerBound).surah - 1].n as NSString, juz = "الجزء \(Mushaf.arabic(m.juz(ofAyah: a.lowerBound)))" as NSString
+        let name = m.surahs[m.place(a.lowerBound).surah - 1].n as NSString, juz = tr("الجزء \(Mushaf.arabic(m.juz(ofAyah: a.lowerBound)))") as NSString
         let h = f.lineHeight / 2, jw = juz.size(withAttributes: at).width
         name.draw(at: CGPoint(x: 13 * k, y: l.headY - h), withAttributes: at)
         juz.draw(at: CGPoint(x: W - 13 * k - jw, y: l.headY - h), withAttributes: at)
@@ -134,7 +134,7 @@ final class PageCanvas: UIView {
             let e: [Any] = m.ayahs(onPage: l.page).compactMap { a in
                 let fs = l.frames(ayah: a); guard let f = fs.first else { return nil }
                 let p = m.place(a), x = AyahElement(accessibilityContainer: self)
-                x.accessibilityLabel = m.plain[m.words(ofAyah: a)].joined(separator: " ") + "، الآية \(p.ayah)"
+                x.accessibilityLabel = m.plain[m.words(ofAyah: a)].joined(separator: " ") + tr("، الآية \(p.ayah)")
                 x.accessibilityIdentifier = "ayah-\(p.surah)-\(p.ayah)"; x.accessibilityTraits = .staticText
                 x.accessibilityFrameInContainerSpace = f; x.go = { [weak self] in self?.onActivate?(a) }
                 return x

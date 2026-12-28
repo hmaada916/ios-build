@@ -3,7 +3,10 @@ import MediaPlayer
 import UIKit
 
 struct Voice: Identifiable, Hashable {
-    let id: String, name: String, style: String
+    let id: String, ar: String, how: String
+    var name: String { tr(data: ar) }
+    var style: String { tr(data: how) }
+    private init(id: String, name: String, style: String) { self.id = id; ar = name; how = style }
     static let all: [Voice] = [
         .init(id: "Alafasy_128kbps", name: "مشاري العفاسي", style: "مرتل"),
         .init(id: "Husary_64kbps", name: "محمود خليل الحصري", style: "مرتل"),
@@ -83,7 +86,7 @@ final class Reciter: NSObject, ObservableObject {
                 for n in 1...2 where a + n < 6236 { _ = try? await Self.local(a + n, id) }
             } catch is CancellationError {} catch {
                 guard !Task.isCancelled else { return }
-                loading = false; playing = false; tick(false); self.error = "التلاوة تحتاج إنترنت أول مرة. تأكد من الاتصال وجرّب."
+                loading = false; playing = false; tick(false); self.error = tr("التلاوة تحتاج إنترنت أول مرة. تأكد من الاتصال وجرّب.")
             }
         }
     }
@@ -121,7 +124,7 @@ final class Reciter: NSObject, ObservableObject {
         let i = Mushaf.shared.surahs[s - 1], id = store.data.reciter; download = (s, 0)
         Task {
             for k in 0..<i.c {
-                do { _ = try await Self.local(i.f + k, id) } catch { self.error = "وقف التنزيل. تأكد من الإنترنت وكمّل."; break }
+                do { _ = try await Self.local(i.f + k, id) } catch { self.error = tr("وقف التنزيل. تأكد من الإنترنت وكمّل."); break }
                 download = (s, Double(k + 1) / Double(i.c))
             }
             download = nil

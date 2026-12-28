@@ -10,11 +10,11 @@ enum Stone: String, CaseIterable, Identifiable, Codable {
     var seed: Int { Stone.allCases.firstIndex(of: self)! * 5 + 2 }
     var name: String {
         switch self {
-        case .moon: return "حجر القمر"
-        case .amber: return "كهرمان"
-        case .turquoise: return "فيروز"
-        case .agate: return "عقيق"
-        case .lapis: return "لازورد"
+        case .moon: return tr("حجر القمر")
+        case .amber: return tr("كهرمان")
+        case .turquoise: return tr("فيروز")
+        case .agate: return tr("عقيق")
+        case .lapis: return tr("لازورد")
         }
     }
     var material: GemMaterial {

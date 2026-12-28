@@ -9,7 +9,7 @@ struct QuranView: View {
         NavigationStack {
             QuranIndex(head: AnyView(hero), open: { p, a in if let a { model.read(ayah: a) } else { model.go(MushafStart(page: p, ayah: nil)) } })
                 .background(Backdrop(stone: model.stone, center: UnitPoint(x: 0.7, y: 0.18)))
-                .navigationTitle("المصحف")
+                .navigationTitle(tr("المصحف"))
         }
     }
     private var hero: some View {
@@ -18,11 +18,11 @@ struct QuranView: View {
             HStack(spacing: 24) {
                 PagePeek(page: p, theme: store.theme, stone: model.stone) { model.go(MushafStart(page: p, ayah: nil)) }.frame(width: 150, height: 252)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(p == 1 && store.data.read.isEmpty ? "ابدأ القراءة" : "وقفت هنا").font(.subheadline.weight(.medium)).foregroundStyle(model.stone.tint)
-                    Text("سورة \(m.surahs[m.place(a).surah - 1].name)").font(.title.bold()).lineLimit(2).minimumScaleFactor(0.7)
-                    Text(verbatim: "صفحة \(p)").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
-                    Text(verbatim: "الجزء \(m.juz(ofAyah: a))").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
-                    Button { model.go(MushafStart(page: p, ayah: nil)) } label: { Text("اقرأ").font(.headline).foregroundStyle(.black).padding(.horizontal, 12) }.mainButton().padding(.top, 10)
+                    Text(p == 1 && store.data.read.isEmpty ? tr("ابدأ القراءة") : tr("وقفت هنا")).font(.subheadline.weight(.medium)).foregroundStyle(model.stone.tint)
+                    Text(tr("سورة \(m.surahs[m.place(a).surah - 1].name)")).font(.title.bold()).lineLimit(2).minimumScaleFactor(0.7)
+                    Text(verbatim: tr("صفحة \(p)")).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                    Text(verbatim: tr("الجزء \(m.juz(ofAyah: a))")).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                    Button { model.go(MushafStart(page: p, ayah: nil)) } label: { Text(tr("اقرأ")).font(.headline).foregroundStyle(.black).padding(.horizontal, 12) }.mainButton().padding(.top, 10)
                 }
                 Spacer(minLength: 0)
             }
@@ -32,8 +32,8 @@ struct QuranView: View {
                 HStack(spacing: 14) {
                     GemIcon(stone: .turquoise, lit: store.portion != nil, size: store.portion != nil ? 52 : 36).frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(store.portion == nil ? "ابدأ ختمة" : "ورد الختمة اليوم").font(.headline).foregroundStyle(.white)
-                        Text(verbatim: store.portion.map { "من صفحة \($0.lowerBound) إلى \($0.upperBound)" } ?? "اختر المدة، ونقسّم لك المصحف على أيامك").font(.subheadline).foregroundStyle(.secondary)
+                        Text(store.portion == nil ? tr("ابدأ ختمة") : tr("ورد الختمة اليوم")).font(.headline).foregroundStyle(.white)
+                        Text(verbatim: store.portion.map { tr("من صفحة \($0.lowerBound) إلى \($0.upperBound)") } ?? tr("اختر المدة، ونقسّم لك المصحف على أيامك")).font(.subheadline).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
                 }
@@ -77,7 +77,7 @@ struct PagePeek: View {
             var k = PageLook(); k.theme = theme; let look = k, p = page
             image = await Task.detached(priority: .userInitiated) { PageCanvas.image(page: p, size: CGSize(width: 393, height: 660), look: look, scale: 1.4) }.value
         }
-        .accessibilityElement().accessibilityLabel("افتح صفحة \(page)").accessibilityAddTraits(.isButton).accessibilityAction { open() }
+        .accessibilityElement().accessibilityLabel(tr("افتح صفحة \(page)")).accessibilityAddTraits(.isButton).accessibilityAction { open() }
     }
 }
 
@@ -108,17 +108,17 @@ struct QuranIndex: View {
                     case 0: ForEach(1...114, id: \.self) { surah($0) }
                     case 1: ForEach(1...30, id: \.self) { juz($0) }
                     default:
-                        if store.data.marks.isEmpty { Text("اضغط مطوّلًا على أي آية واختر لون حجر، وتلقاها هنا.").font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 12) }
+                        if store.data.marks.isEmpty { Text(tr("اضغط مطوّلًا على أي آية واختر لون حجر، وتلقاها هنا.")).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 12) }
                         ForEach(store.data.marks) { k in ayah(k.ayah, k.stone) }.onDelete { store.data.marks.remove(atOffsets: $0) }
                     }
                 } header: {
-                    Picker("", selection: $part) { Text("السور").tag(0); Text("الأجزاء").tag(1); Text("علاماتي").tag(2) }.pickerStyle(.segmented).textCase(nil).padding(.bottom, 8).listRowInsets(EdgeInsets())
+                    Picker("", selection: $part) { Text(tr("السور")).tag(0); Text(tr("الأجزاء")).tag(1); Text(tr("علاماتي")).tag(2) }.pickerStyle(.segmented).textCase(nil).padding(.bottom, 8).listRowInsets(EdgeInsets())
                 }
                 .listRowBackground(Color.primary.opacity(0.06))
             }
         }
         .scrollContentBackground(head == nil ? .automatic : .hidden)
-        .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "سورة، آية، أو معنى مثل الصبر")
+        .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("سورة، آية، أو معنى مثل الصبر"))
         .task(id: q) {
             let t = Sense.latin(q) ? await Task.detached { [q] in Sense.shared.terms(q).joined(separator: " ") }.value : q; guard searching else { found = []; close = .init(); return }
             try? await Task.sleep(nanoseconds: 180_000_000); guard !Task.isCancelled else { return }
@@ -127,14 +127,14 @@ struct QuranIndex: View {
     }
     @ViewBuilder private var results: some View {
         if let n = Int(q.trimmingCharacters(in: .whitespaces)), (1...604).contains(n) {
-            Section("الصفحات") { Button { open(n, nil) } label: { Text(verbatim: "صفحة \(n)").foregroundStyle(Color.primary) } }.listRowBackground(Color.primary.opacity(0.06))
+            Section(tr("الصفحات")) { Button { open(n, nil) } label: { Text(verbatim: tr("صفحة \(n)")).foregroundStyle(Color.primary) } }.listRowBackground(Color.primary.opacity(0.06))
         }
-        if !surahs.isEmpty { Section("السور") { ForEach(surahs, id: \.self) { surah($0) } }.listRowBackground(Color.primary.opacity(0.06)) }
-        if !found.isEmpty { Section(found.count >= 200 ? "أول 200 آية" : "\(found.count) آية") { ForEach(found, id: \.self) { ayah($0, nil) } }.listRowBackground(Color.primary.opacity(0.06)) }
+        if !surahs.isEmpty { Section(tr("السور")) { ForEach(surahs, id: \.self) { surah($0) } }.listRowBackground(Color.primary.opacity(0.06)) }
+        if !found.isEmpty { Section(found.count >= 200 ? tr("أول 200 آية") : tr("\(found.count) آية")) { ForEach(found, id: \.self) { ayah($0, nil) } }.listRowBackground(Color.primary.opacity(0.06)) }
         ForEach(close.topics) { t in Section(t.n) { ForEach(t.a, id: \.self) { ayah($0, nil) } }.listRowBackground(Color.primary.opacity(0.06)) }
-        if !close.close.isEmpty { Section { ForEach(close.close, id: \.self) { ayah($0, nil) } } header: { Text("قريبة بالمعنى") } footer: { Text("حسب التفسير الميسر.") }.listRowBackground(Color.primary.opacity(0.06)) }
+        if !close.close.isEmpty { Section { ForEach(close.close, id: \.self) { ayah($0, nil) } } header: { Text(tr("قريبة بالمعنى")) } footer: { Text(tr("حسب التفسير الميسر.")) }.listRowBackground(Color.primary.opacity(0.06)) }
         if surahs.isEmpty && found.isEmpty && close.topics.isEmpty && close.close.isEmpty && Int(q) == nil {
-            VStack(spacing: 6) { Text("ما لقينا «\(q)»").font(.headline); Text("جرّب كلمة وحدة، أو اقرأها بـ«وش هالآية؟».").font(.subheadline).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear)
+            VStack(spacing: 6) { Text(tr("ما لقينا «\(q)»")).font(.headline); Text(tr("جرّب كلمة وحدة، أو اقرأها بـ«وش هالآية؟».")).font(.subheadline).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).padding(.vertical, 40).listRowBackground(Color.clear)
         }
     }
     private func surah(_ s: Int) -> some View {
@@ -142,20 +142,20 @@ struct QuranIndex: View {
         return Button { open(m.firstPage(ofSurah: s), i.f) } label: {
             HStack(spacing: 14) {
                 ZStack { GemIcon(stone: Stone.allCases[(s - 1) % 5], size: 38); Text(verbatim: "\(s)").font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 2) }
-                VStack(alignment: .leading, spacing: 1) { Text(i.name).font(.title3.weight(.medium)).foregroundStyle(Color.primary); Text(verbatim: "\(i.m ? "مكية" : "مدنية") · \(i.c) آية").font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 1) { Text(i.name).font(.title3.weight(.medium)).foregroundStyle(Color.primary); Text(verbatim: tr("\(i.m ? tr("مكية") : tr("مدنية")) · \(i.c) آية")).font(.footnote).monospacedDigit().foregroundStyle(.secondary) }
                 Spacer()
-                Text(verbatim: "ص \(m.firstPage(ofSurah: s))").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                Text(verbatim: tr("ص \(m.firstPage(ofSurah: s))")).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
         }
-        .accessibilityLabel("سورة \(i.name)")
+        .accessibilityLabel(tr("سورة \(i.name)"))
     }
     private func juz(_ j: Int) -> some View {
         let a = m.juz[j - 1]
         return Button { open(m.page(ofAyah: a), a) } label: {
             VStack(alignment: .leading, spacing: 4) {
-                HStack { Text(verbatim: "الجزء \(j)").font(.headline).foregroundStyle(Color.primary); Spacer(); Text(verbatim: "ص \(m.page(ofAyah: a))").font(.subheadline).monospacedDigit().foregroundStyle(.secondary) }
-                Text(m.words[m.words(ofAyah: a)].prefix(6).joined(separator: " ")).font(.mushaf(18)).foregroundStyle(.secondary).lineLimit(1)
+                HStack { Text(verbatim: tr("الجزء \(j)")).font(.headline).foregroundStyle(Color.primary); Spacer(); Text(verbatim: tr("ص \(m.page(ofAyah: a))")).font(.subheadline).monospacedDigit().foregroundStyle(.secondary) }
+                Text(m.words[m.words(ofAyah: a)].prefix(6).joined(separator: " ")).font(.mushaf(18)).arabic().foregroundStyle(.secondary).lineLimit(1)
             }
         }
     }
@@ -163,7 +163,7 @@ struct QuranIndex: View {
         Button { open(m.page(ofAyah: a), a) } label: {
             HStack(spacing: 12) {
                 if let s { GemIcon(stone: s, lit: true, size: 44).frame(width: 34, height: 34) }
-                VStack(alignment: .leading, spacing: 5) { Text(m.text(a)).font(.mushaf(20)).foregroundStyle(Color.primary).lineLimit(3).lineSpacing(8); Text(m.name(a)).font(.footnote).foregroundStyle(.secondary) }
+                VStack(alignment: .leading, spacing: 5) { Text(m.text(a)).font(.mushaf(20)).arabic().foregroundStyle(Color.primary).lineLimit(3).lineSpacing(8); Text(m.name(a)).font(.footnote).foregroundStyle(.secondary) }
             }
         }
     }
